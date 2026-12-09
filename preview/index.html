@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#f7f4ee">
-<link rel="preload" as="image" href="assets/p/h_col.webp?v=3">
+<link rel="preload" as="image" href="assets/v/h_col.webp?v=4">
 <meta name="robots" content="noindex">
 <title>سيلفرين للعطور | عود، دخون وهدايا فاخرة في الإمارات</title>
 <meta name="description" content="عود معطّر، دخون، لبان ظفاري وهدايا عبق الخليج من مصنع سيلفرين. توصيل لجميع الإمارات والدفع عند الاستلام.">
@@ -475,7 +475,7 @@ input,select,textarea{font:inherit;color:inherit}
   <section class="sec" aria-labelledby="giftH">
     <div class="wrap">
       <div class="edit rv">
-        <div class="im"><img src="assets/p/gift.webp?v=3" alt="بوكس عطور عبق الخليج مغلّف كهدية" loading="lazy" width="1200" height="1200"></div>
+        <div class="im"><img src="assets/p/gift.webp?v=4" alt="بوكس عطور عبق الخليج مغلّف كهدية" loading="lazy" width="1200" height="1200"></div>
         <div class="tx">
           <span class="kicker">فن الإهداء</span>
           <h2 id="giftH">هدية تليق بمن تحب</h2>
@@ -624,12 +624,12 @@ const HERO = [
 ];
 
 /* الفيديوهات: ضع الملف في assets/v واكتب اسمه هنا، مثلاً VIDEOS["h_col"]="h_col.mp4" */
-const VIDEOS = {};
+const VIDEOS = {h_col:"h_col",h_oud:"h_oud",choc:"choc",h_spray:"h_spray"};
 const VIDDIR = "assets/v/";
 const canVideo = !matchMedia("(prefers-reduced-motion: reduce)").matches && !(navigator.connection&&navigator.connection.saveData);
 function mediaHTML(img,alt,lazy,w,h){
   const v=VIDEOS[img];
-  if(v&&canVideo) return `<video src="${VIDDIR+v}?v=${IMGV}" poster="${src(img)}" autoplay muted loop playsinline preload="${lazy?"none":"auto"}" aria-label="${esc(alt)}"></video>`;
+  if(v&&canVideo) return `<video src="${VIDDIR+v}.mp4?v=${IMGV}" poster="${VIDDIR+v}.webp?v=${IMGV}" ${lazy?"":"autoplay"} muted loop playsinline preload="${lazy?"none":"auto"}" aria-label="${esc(alt)}"></video>`;
   return `<img src="${src(img)}" alt="${esc(alt)}" ${lazy?'loading="lazy"':'fetchpriority="high"'} width="${w}" height="${h}">`;
 }
 const MARQ=["عود معتّق","دخون بتركيبات حصرية","لبان ظفاري درجة أولى","هدايا جاهزة للإهداء","صناعة عُمانية","توصيل لكل الإمارات"];
@@ -646,7 +646,7 @@ const $$ = s=>[...document.querySelectorAll(s)];
 const P = id=>PRODUCTS.find(p=>p.id===id);
 const B = id=>BUNDLES.find(b=>b.id===id);
 const item = l=> l.bundle ? B(l.id) : P(l.id);
-const IMGV = "3";
+const IMGV = "4";
 const src = img=>IMGDIR+img+".webp?v="+IMGV;
 const imgOf = o=> o.items ? P(o.items[0]).img : o.img;
 const fmt = n=>(Math.round(n*100)/100).toLocaleString("en-US")+" درهم";
@@ -752,7 +752,8 @@ function renderHero(){
 let hi=0,hT=null;const HDUR=5500;
 function heroGo(i){
   hi=(i+HERO.length)%HERO.length;
-  $$("#hero .slide").forEach((s,k)=>{s.classList.toggle("on",k===hi);s.setAttribute("aria-hidden",k!==hi);});
+  $$("#hero .slide").forEach((s,k)=>{s.classList.toggle("on",k===hi);s.setAttribute("aria-hidden",k!==hi);
+    const v=s.querySelector("video"); if(v){ if(k===hi){ try{v.currentTime=0;}catch(e){} const pr=v.play(); if(pr&&pr.catch) pr.catch(()=>{}); } else v.pause(); }});
   $$("#dots .dot").forEach((d,k)=>{d.classList.remove("on","done");void d.offsetWidth;if(k<hi)d.classList.add("done");if(k===hi)d.classList.add("on");});
   clearTimeout(hT); hT=setTimeout(()=>heroGo(hi+1),HDUR);
 }
@@ -824,7 +825,9 @@ function openDetail(id){
    </div></div>
    <div class="also"><h4>قد يعجبك أيضاً</h4><div class="grid">${also.map(cardHTML).join("")}</div></div>
    <div class="sbuy" id="sBuy"><b id="sPr"></b><button class="btn btn-dark" id="sAdd">أضف إلى السلة</button></div>`;
-  const tr=$("#gTrack"); if(tr&&$("#gDots")) tr.addEventListener("scroll",()=>{const k=Math.round(Math.abs(tr.scrollLeft)/tr.clientWidth); $$("#gDots i").forEach((d,j)=>d.classList.toggle("on",j===k));},{passive:true});
+  const tr=$("#gTrack"); const gplay=k=>{ [...tr.children].forEach((el,j)=>{ if(el.tagName==="VIDEO"){ if(j===k){const pr=el.play(); if(pr&&pr.catch) pr.catch(()=>{});} else el.pause(); } }); };
+  gplay(0);
+  if(tr&&$("#gDots")) tr.addEventListener("scroll",()=>{const k=Math.round(Math.abs(tr.scrollLeft)/tr.clientWidth); $$("#gDots i").forEach((d,j)=>d.classList.toggle("on",j===k)); gplay(k);},{passive:true});
   const det=$("#detail"); det.onscroll=()=>{ const s=$("#sBuy"), a=$("#dAdd"); if(s&&a) s.classList.toggle("on", a.getBoundingClientRect().bottom<70); };
   updD(); openSheet("#detail");
 }
