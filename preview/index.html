@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#f7f4ee">
-<link rel="preload" as="image" href="assets/p/h_col.webp">
+<link rel="preload" as="image" href="assets/p/h_col.webp?v=3">
 <meta name="robots" content="noindex">
 <title>سيلفرين للعطور | عود، دخون وهدايا فاخرة في الإمارات</title>
 <meta name="description" content="عود معطّر، دخون، لبان ظفاري وهدايا عبق الخليج من مصنع سيلفرين. توصيل لجميع الإمارات والدفع عند الاستلام.">
@@ -363,6 +363,37 @@ input,select,textarea{font:inherit;color:inherit}
 .toast.on{opacity:1;transform:translate(-50%,0)}
 .fly{position:fixed;width:56px;height:56px;border-radius:50%;object-fit:cover;z-index:95;pointer-events:none;transition:transform .7s cubic-bezier(.5,-.3,.7,1),opacity .7s;box-shadow:0 6px 18px rgba(0,0,0,.3)}
 
+
+/* marquee */
+.marq{background:var(--ink);color:var(--ivory);overflow:hidden;white-space:nowrap;padding:14px 0;font-size:15px;letter-spacing:.04em}
+.marq .tr{display:inline-flex;gap:34px;animation:marq 38s linear infinite;padding-inline-end:34px}
+.marq span{display:inline-flex;align-items:center;gap:34px}
+.marq span::after{content:"✦";color:var(--gold-2);font-size:12px}
+@keyframes marq{from{transform:translateX(0)}to{transform:translateX(50%)}}
+/* story background */
+.story{position:relative;overflow:hidden}
+.story .bg{position:absolute;inset:-8% 0;background:center/cover no-repeat;opacity:.18;filter:grayscale(.3) blur(1.5px);transform:translateY(var(--py,0px));will-change:transform}
+.story .wrap{position:relative}
+/* gallery */
+.gal{position:relative}
+.gal .track{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;height:100%}
+.gal .track::-webkit-scrollbar{display:none}
+.gal .track>*{flex:0 0 100%;scroll-snap-align:center;width:100%;height:100%;object-fit:cover}
+.gdots{position:absolute;bottom:12px;left:0;right:0;display:flex;justify-content:center;gap:6px;pointer-events:none}
+.gdots i{width:6px;height:6px;border-radius:50%;background:rgba(18,18,17,.25);transition:all .25s}
+.gdots i.on{background:var(--ink);width:18px;border-radius:3px}
+/* media video */
+.slide .media video,.gal video{width:100%;height:100%;object-fit:cover;display:block}
+/* card image subtle drift */
+@media (hover:none){.card .ph img{animation:drift 9s ease-in-out infinite alternate}.card:nth-child(2n) .ph img{animation-delay:-4s}}
+@keyframes drift{from{transform:scale(1)}to{transform:scale(1.045)}}
+/* sticky buy (mobile detail) */
+.sbuy{position:sticky;bottom:0;z-index:4;display:none;gap:10px;align-items:center;padding:10px 16px calc(10px + var(--safe-b));background:rgba(247,244,238,.96);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border-top:1px solid var(--line)}
+.sbuy.on{display:flex}
+.sbuy b{font-size:17px;white-space:nowrap}
+.sbuy .btn{flex:1}
+@media(min-width:900px){.sbuy{display:none!important}}
+
 /* reveal */
 .rv{opacity:0;transform:translateY(18px);transition:opacity .8s,transform .8s}
 .rv.in{opacity:1;transform:none}
@@ -421,7 +452,9 @@ input,select,textarea{font:inherit;color:inherit}
     </div>
   </section>
 
-  <section class="sec" id="shop" aria-labelledby="shopH" style="padding-top:8px">
+  <div class="marq" aria-hidden="true"><div class="tr" id="marq"></div></div>
+
+  <section class="sec" id="shop" aria-labelledby="shopH">
     <div class="wrap">
       <div class="sec-h rv"><div><span class="kicker">المتجر</span><h2 id="shopH">مختارات سيلفرين</h2><p>عود معتّق، دخون بتركيبات حصرية، وهدايا جاهزة</p></div></div>
       <div class="tabs" id="tabs" role="toolbar" aria-label="تصفية حسب الفئة"></div>
@@ -442,7 +475,7 @@ input,select,textarea{font:inherit;color:inherit}
   <section class="sec" aria-labelledby="giftH">
     <div class="wrap">
       <div class="edit rv">
-        <div class="im"><img src="assets/p/gift.webp" alt="بوكس عطور عبق الخليج مغلّف كهدية" loading="lazy" width="1200" height="1200"></div>
+        <div class="im"><img src="assets/p/gift.webp?v=3" alt="بوكس عطور عبق الخليج مغلّف كهدية" loading="lazy" width="1200" height="1200"></div>
         <div class="tx">
           <span class="kicker">فن الإهداء</span>
           <h2 id="giftH">هدية تليق بمن تحب</h2>
@@ -478,6 +511,7 @@ input,select,textarea{font:inherit;color:inherit}
   </section>
 
   <section class="sec story" id="story" aria-labelledby="storyH">
+    <div class="bg" id="storyBg"></div>
     <div class="wrap rv">
       <img src="assets/logo-light.png" alt="" width="108" height="84" loading="lazy">
       <span class="kicker" style="color:var(--gold-2)">قصتنا</span>
@@ -558,15 +592,15 @@ const CATS = [
 ];
 
 const PRODUCTS = [
- {id:"oud-dahn",cat:"oud",img:"dahn",tag:"الأكثر فخامة",name:"عود دهن العود المعتّق",ds:"رائحة عود خام أصيلة وثبات يدوم أكثر من يوم.",sp:"80 جرام • حوالي 7 تولة",price:150,type:"burn"},
+ {id:"oud-dahn",cat:"oud",img:"dahn",gallery:["dahn","h_oud"],tag:"الأكثر فخامة",name:"عود دهن العود المعتّق",ds:"رائحة عود خام أصيلة وثبات يدوم أكثر من يوم.",sp:"80 جرام • حوالي 7 تولة",price:150,type:"burn"},
  {id:"oud-fr",cat:"oud",img:"fr",tag:"معتّق لمدة سنة",name:"العود الفرنسي المعتّق",ds:"عود بخلطة زيوت فرنسية فاخرة معتّقة بعناية لمدة سنة.",sp:"80 جرام • حوالي 7 تولة",price:130,type:"burn"},
  {id:"oud-sheikh",cat:"oud",img:"sheikh",tag:"فرنسي وعربي",name:"عود الشيخ عبدالله",ds:"مزيج مميز يجمع الزيوت الفرنسية والعربية في عود واحد.",sp:"100 جرام • حوالي 9 تولة",price:150,type:"burn"},
  {id:"choc",cat:"dukhoon",img:"choc",tag:"تركيبة حصرية",name:"دخون الشوكليت الفاخر",ds:"Velvet Chocolate: شوكليت دافئ مع الفانيلا ولمسات المسك الناعمة.",sp:"100 جرام • 30 قطعة",price:130,type:"burn"},
  {id:"ghazal",cat:"dukhoon",img:"ghz",tag:"نفحات فرنسية",name:"دخون غزال الفرنسي",ds:"رائحة فرنسية حلوة بلمسات مسكية ناعمة.",sp:"100 جرام",price:120,type:"burn"},
  {id:"luban",cat:"dukhoon",img:"lub",tag:"درجة أولى",name:"اللبان الحوجري الظفاري",ds:"فرز يدوي وحبات كبيرة مختارة بعناية… للتبخير والاستخدام اليومي.",sp:"نص كيلو أو كيلو",price:150,sizes:[{k:"نص كيلو",p:150},{k:"كيلو",p:280}],type:"burn"},
- {id:"box-perf",cat:"gifts",img:"pbox",tag:"VIP Collection",name:"بوكس عطور عبق الخليج",ds:"3 عطور Extrait de Parfum داخل بوكس راقٍ: Midnight Oud • Signature • Blossom.",sp:"3 عطور Extrait de Parfum",price:200,type:"perfume"},
- {id:"box-inc",cat:"gifts",img:"bbox",tag:"VIP Collection",name:"بوكس بخور عبق الخليج",ds:"3 أنواع بخور مميزة: عود الشموخ • عود ريسوت • عود الديوان.",sp:"3 علب بخور",price:200,type:"burn"},
- {id:"spray",cat:"home",img:"spray",tag:"أي 3 بـ 150",name:"مرشات عبق الخليج",ds:"معطّر جو ومفارش فاخر… رشّة وحدة تغيّر جو المكان.",sp:"300 مل • اختر الريحة",price:70,variants:["Blossom","Signature","Midnight Oud"],type:"spray"}
+ {id:"box-perf",cat:"gifts",img:"pbox",gallery:["pbox","gift","h_col"],tag:"VIP Collection",name:"بوكس عطور عبق الخليج",ds:"3 عطور Extrait de Parfum داخل بوكس راقٍ: Midnight Oud • Signature • Blossom.",sp:"3 عطور Extrait de Parfum",price:200,type:"perfume"},
+ {id:"box-inc",cat:"gifts",img:"bbox",gallery:["bbox","h_col"],tag:"VIP Collection",name:"بوكس بخور عبق الخليج",ds:"3 أنواع بخور مميزة: عود الشموخ • عود ريسوت • عود الديوان.",sp:"3 علب بخور",price:200,type:"burn"},
+ {id:"spray",cat:"home",img:"spray",gallery:["spray","h_spray"],tag:"أي 3 بـ 150",name:"مرشات عبق الخليج",ds:"معطّر جو ومفارش فاخر… رشّة وحدة تغيّر جو المكان.",sp:"300 مل • اختر الريحة",price:70,variants:["Blossom","Signature","Midnight Oud"],type:"spray"}
 ];
 
 const BUNDLES = [
@@ -589,6 +623,17 @@ const HERO = [
  {p:"spray",img:"h_spray",eyebrow:"عبق لكل زاوية",title:"مرشات عبق الخليج",text:"Blossom • Signature • Midnight Oud — أي 3 مرشات بـ 150 درهم بدل 210."}
 ];
 
+/* الفيديوهات: ضع الملف في assets/v واكتب اسمه هنا، مثلاً VIDEOS["h_col"]="h_col.mp4" */
+const VIDEOS = {};
+const VIDDIR = "assets/v/";
+const canVideo = !matchMedia("(prefers-reduced-motion: reduce)").matches && !(navigator.connection&&navigator.connection.saveData);
+function mediaHTML(img,alt,lazy,w,h){
+  const v=VIDEOS[img];
+  if(v&&canVideo) return `<video src="${VIDDIR+v}?v=${IMGV}" poster="${src(img)}" autoplay muted loop playsinline preload="${lazy?"none":"auto"}" aria-label="${esc(alt)}"></video>`;
+  return `<img src="${src(img)}" alt="${esc(alt)}" ${lazy?'loading="lazy"':'fetchpriority="high"'} width="${w}" height="${h}">`;
+}
+const MARQ=["عود معتّق","دخون بتركيبات حصرية","لبان ظفاري درجة أولى","هدايا جاهزة للإهداء","صناعة عُمانية","توصيل لكل الإمارات"];
+
 const USE = {
  burn:"ضع قطعة صغيرة على الفحم أو المبخرة الكهربائية، واستمتع بالعبق.",
  perfume:"رشّ على نقاط النبض وعلى الملابس من مسافة قريبة لثبات أطول.",
@@ -601,7 +646,8 @@ const $$ = s=>[...document.querySelectorAll(s)];
 const P = id=>PRODUCTS.find(p=>p.id===id);
 const B = id=>BUNDLES.find(b=>b.id===id);
 const item = l=> l.bundle ? B(l.id) : P(l.id);
-const src = img=>IMGDIR+img+".webp";
+const IMGV = "3";
+const src = img=>IMGDIR+img+".webp?v="+IMGV;
 const imgOf = o=> o.items ? P(o.items[0]).img : o.img;
 const fmt = n=>(Math.round(n*100)/100).toLocaleString("en-US")+" درهم";
 const sum = ids=>ids.reduce((a,i)=>a+P(i).price,0);
@@ -692,7 +738,7 @@ function cardHTML(p){
 function renderHero(){
   $("#hero").innerHTML=HERO.map((h,i)=>{
     const o=h.b?B(h.b):P(h.p);
-    const media=`<div class="media"><img src="${src(h.img)}" alt="${esc(o.name)}" ${i?'loading="lazy"':'fetchpriority="high"'} width="1600" height="1280"></div>`;
+    const media=`<div class="media">${mediaHTML(h.img,o.name,!!i,1600,1280)}</div>`;
     const pr=h.b?`<div class="hprice"><b>${o.price}<small>درهم</small></b><s>${sum(o.items)}</s><span class="save">وفّر ${sum(o.items)-o.price}</span></div>`
                :(o.id==="spray"?`<div class="hprice"><b>150<small>درهم</small></b><s>210</s><span class="save">أي 3 مرشات</span></div>`:`<div class="hprice"><b>${o.price}<small>درهم</small></b></div>`);
     const cta=h.b?`<button class="btn btn-dark" data-bundle="${o.id}">أضف العرض للسلة</button><button class="btn btn-line" data-bopen="${o.id}">التفاصيل</button>`
@@ -764,7 +810,8 @@ function openDetail(id){
   if(p.sizes) opts=`<p class="opt-h">اختر الوزن</p><div class="opts">${p.sizes.map(z=>`<button class="chip" data-sel="${z.k}" aria-pressed="${sel[id]===z.k}">${z.k} • ${z.p} درهم</button>`).join("")}</div>`;
   const also=PRODUCTS.filter(x=>x.id!==id&&(x.cat===p.cat||x.cat==="gifts")).slice(0,4);
   $("#dTitle").textContent=p.name;
-  $("#dBody").innerHTML=`<div class="pd"><div class="gal"><img src="${src(p.img)}" alt="${esc(p.name)}" width="1200" height="1200"></div>
+  const g=p.gallery||[p.img];
+  $("#dBody").innerHTML=`<div class="pd"><div class="gal"><div class="track" id="gTrack">${g.map((im,k)=>mediaHTML(im,p.name,k>0,1200,1200)).join("")}</div>${g.length>1?`<div class="gdots" id="gDots">${g.map((_,k)=>`<i class="${k?"":"on"}"></i>`).join("")}</div>`:""}</div>
    <div class="info"><span class="tagl">${esc(p.tag)}</span><h2>${esc(p.name)}</h2>
    <div class="price"><span id="dPrice"></span>${p.id==="spray"?`<span class="saveb" style="color:var(--gold);border-color:var(--gold-2)">أي 3 بـ 150</span>`:""}</div>
    <p class="ds">${esc(p.ds)}</p>${opts}
@@ -775,10 +822,13 @@ function openDetail(id){
    <div class="notes"><div><svg viewBox="0 0 24 24"><path d="M3 7h11v9H3zM14 10h4l3 3v3h-7z"/></svg>توصيل لجميع الإمارات</div><div><svg viewBox="0 0 24 24"><rect x="3" y="6" width="18" height="12" rx="2"/><circle cx="12" cy="12" r="2.5"/></svg>الدفع عند الاستلام متاح</div><div><svg viewBox="0 0 24 24"><path d="M12 3l2.6 5.4 5.9.9-4.3 4.1 1 5.9L12 16.5 6.8 19.3l1-5.9L3.5 9.3l5.9-.9z"/></svg>خصم 10% على المنتج الثاني تلقائياً</div></div>
    <button class="btn btn-line btn-block" id="dShare" style="margin-top:18px">شارك المنتج</button>
    </div></div>
-   <div class="also"><h4>قد يعجبك أيضاً</h4><div class="grid">${also.map(cardHTML).join("")}</div></div>`;
+   <div class="also"><h4>قد يعجبك أيضاً</h4><div class="grid">${also.map(cardHTML).join("")}</div></div>
+   <div class="sbuy" id="sBuy"><b id="sPr"></b><button class="btn btn-dark" id="sAdd">أضف إلى السلة</button></div>`;
+  const tr=$("#gTrack"); if(tr&&$("#gDots")) tr.addEventListener("scroll",()=>{const k=Math.round(Math.abs(tr.scrollLeft)/tr.clientWidth); $$("#gDots i").forEach((d,j)=>d.classList.toggle("on",j===k));},{passive:true});
+  const det=$("#detail"); det.onscroll=()=>{ const s=$("#sBuy"), a=$("#dAdd"); if(s&&a) s.classList.toggle("on", a.getBoundingClientRect().bottom<70); };
   updD(); openSheet("#detail");
 }
-function updD(){ if(!curP) return; $("#dq").textContent=dQty; const u=unitOf(curP,sel[curP.id]||""); $("#dPrice").innerHTML=`${u*dQty} <small>درهم</small>`; $("#dAdd").textContent=`أضف إلى السلة • ${fmt(u*dQty)}`; }
+function updD(){ if(!curP) return; $("#dq").textContent=dQty; const u=unitOf(curP,sel[curP.id]||""); $("#dPrice").innerHTML=`${u*dQty} <small>درهم</small>`; $("#dAdd").textContent=`أضف إلى السلة • ${fmt(u*dQty)}`; const sp=$("#sPr"); if(sp) sp.textContent=fmt(u*dQty); }
 function openBundle(b){
   curP=null; const was=sum(b.items);
   $("#dTitle").textContent=b.name;
@@ -880,7 +930,7 @@ document.addEventListener("click",e=>{
   else if(d.bundle){ fly(t); addBundle(B(d.bundle)); if($("#detail").classList.contains("on")) closeAll(); }
   else if(d.sel){ sel[curP.id]=d.sel; $$("#dBody .opts .chip").forEach(o=>o.setAttribute("aria-pressed",o.dataset.sel===d.sel)); updD(); }
   else if(d.dq){ dQty=Math.max(1,dQty+(+d.dq)); updD(); }
-  else if(t.id==="dAdd"){ fly(t); add(curP.id,undefined,dQty); closeAll(); }
+  else if(t.id==="dAdd"||t.id==="sAdd"){ fly($("#dAdd")); add(curP.id,undefined,dQty); closeAll(); }
   else if(t.id==="dShare"){ shareP(curP); }
   else if(d.inc!==undefined){ cart[+d.inc].qty++; save(); }
   else if(d.dec!==undefined){ const i=+d.dec; if(--cart[i].qty<=0) cart.splice(i,1); save(); }
@@ -926,6 +976,10 @@ window.addEventListener("hashchange",route);
   const io=new IntersectionObserver(es=>es.forEach(en=>{ if(en.isIntersecting){ en.target.classList.add("in"); io.unobserve(en.target); } }),{rootMargin:"0px 0px -8% 0px"});
   $$(".rv").forEach(x=>io.observe(x)); })();
 
+$("#marq").innerHTML=[...MARQ,...MARQ,...MARQ,...MARQ].map(x=>`<span>${x}</span>`).join("");
+$("#storyBg").style.backgroundImage=`url(${src("h_oud")})`;
+(function(){ const bg=$("#storyBg"), sec=$("#story"); let tk=false;
+  addEventListener("scroll",()=>{ if(tk) return; tk=true; requestAnimationFrame(()=>{ const r=sec.getBoundingClientRect(); if(r.bottom>0&&r.top<innerHeight) bg.style.setProperty("--py",((r.top-innerHeight/2)*-.12)+"px"); tk=false; }); },{passive:true}); })();
 renderHero(); renderCats(); renderRail(); renderReviews(); refresh(); lastCount=price().count; route();
 </script>
 </body>
