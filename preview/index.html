@@ -181,7 +181,7 @@ input,select,textarea{font:inherit;color:inherit}
 .band .kicker{color:var(--gold-2)}
 .rail{display:grid;grid-auto-flow:column;grid-auto-columns:86%;gap:14px;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;margin:0 -18px;padding:0 18px 4px}
 .rail::-webkit-scrollbar{display:none}
-@media(min-width:900px){.rail{grid-auto-flow:row;grid-template-columns:repeat(4,1fr);overflow:visible;margin:0;padding:0}}
+@media(min-width:900px){.rail{grid-auto-flow:row;grid-template-columns:repeat(3,1fr);overflow:visible;margin:0;padding:0}}
 .offer{scroll-snap-align:start;background:var(--night-2);border:1px solid var(--night-line);border-radius:var(--r);overflow:hidden;display:flex;flex-direction:column}
 .offer .duo{display:grid;grid-template-columns:1fr 1fr;position:relative;aspect-ratio:2/1.2}
 .offer .duo img{width:100%;height:100%;object-fit:cover}
@@ -394,6 +394,49 @@ input,select,textarea{font:inherit;color:inherit}
 .sbuy .btn{flex:1}
 @media(min-width:900px){.sbuy{display:none!important}}
 
+
+/* featured offers */
+.fo-g{display:grid;gap:14px}
+@media(min-width:900px){.fo-g{grid-template-columns:1fr 1fr;gap:18px}}
+.fo{background:var(--night-2);border:1px solid var(--night-line);border-radius:10px;overflow:hidden;display:flex;flex-direction:column}
+.fo-im{position:relative;display:block;width:100%;aspect-ratio:5/4;overflow:hidden}
+.fo-im img{width:100%;height:100%;object-fit:cover;transition:transform .8s}
+.fo:hover .fo-im img{transform:scale(1.04)}
+.fo-save,.fo-ship{position:absolute;top:12px;font-size:12.5px;font-weight:600;padding:4px 11px;border-radius:999px}
+.fo-save{inset-inline-start:12px;background:var(--gold-2);color:#1a1408}
+.fo-ship{inset-inline-end:12px;background:rgba(13,13,14,.82);color:var(--ivory)}
+.fo-bd{padding:18px;display:flex;flex-direction:column;gap:6px;flex:1}
+.fo-bd h3{margin:0;font-size:21px;font-weight:600}
+.fo-bd p{margin:0;color:var(--on-night-2);font-size:14px}
+.fo-bd .inc{color:var(--gold-2);font-size:13px}
+.fo-bd .row{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-top:auto;padding-top:12px}
+.fo-bd .amt{font-size:28px;font-weight:600}.fo-bd .amt small{font-size:14px;font-weight:400}.fo-bd .amt s{font-size:15px;color:var(--on-night-2);font-weight:400;margin-inline-start:8px}
+.sub-h{font-size:17px;font-weight:600;margin:34px 0 14px;color:var(--on-night);display:flex;align-items:center;gap:12px}
+.sub-h::after{content:"";flex:1;height:1px;background:var(--night-line)}
+.qo-g,.cd-g{display:grid;gap:10px}
+@media(min-width:900px){.qo-g{grid-template-columns:1fr 1fr}.cd-g{grid-template-columns:repeat(4,1fr)}}
+.qo{display:flex;align-items:center;gap:12px;background:var(--night-2);border:1px solid var(--night-line);border-radius:10px;padding:10px}
+.qo img{width:70px;height:70px;border-radius:6px;object-fit:cover;flex:none}
+.qo div{flex:1;line-height:1.5}.qo b{display:block;font-size:15px}.qo span{font-size:12.5px;color:var(--on-night-2)}
+.cd{display:flex;align-items:center;justify-content:space-between;gap:10px;border:1px dashed rgba(200,169,106,.55);border-radius:10px;padding:12px 14px;background:rgba(200,169,106,.06)}
+.cd b{display:block;font-size:16px;letter-spacing:.06em;color:var(--gold-2)}.cd span{font-size:12.5px;color:var(--on-night-2)}
+.cd em{font-style:normal;font-size:12px;color:var(--on-night-2);border:1px solid var(--night-line);padding:3px 10px;border-radius:999px;white-space:nowrap}
+/* product page extras */
+.hl{list-style:none;padding:0;margin:0 0 18px;display:grid;gap:7px}
+.hl li{display:flex;gap:9px;align-items:center;font-size:14.5px}
+.hl li::before{content:"✓";width:20px;height:20px;border-radius:50%;background:var(--gold-soft);color:var(--gold);display:grid;place-items:center;font-size:12px;font-weight:700;flex:none}
+.story-p{background:var(--paper);border:1px solid var(--line);border-radius:var(--r);padding:16px;margin:0 0 18px}
+.story-p h4{margin:0 0 6px;font-size:15px;font-weight:600}.story-p p{margin:0;color:var(--ink-2);font-size:14.5px;line-height:1.8}
+.prev{margin-top:20px;border-top:1px solid var(--line);padding-top:16px}
+.prev h4{margin:0 0 10px;font-size:16px;font-weight:600}
+.prev .rev{margin-bottom:10px}
+.muted{color:var(--muted);font-size:14px;margin:0 0 12px}
+.badge.ship{inset-inline-start:auto;inset-inline-end:10px;background:rgba(18,18,17,.85);color:var(--ivory)}
+/* code box */
+.codebox{display:flex;gap:8px;margin:14px 0 4px}
+.codebox input{flex:1;height:42px;border:1px solid var(--line-2);background:var(--paper);border-radius:var(--r);padding:0 12px;font-size:15px;text-transform:uppercase}
+.codemsg{font-size:13px;color:var(--gold);margin:4px 0 0}
+
 /* reveal */
 .rv{opacity:0;transform:translateY(18px);transition:opacity .8s,transform .8s}
 .rv.in{opacity:1;transform:none}
@@ -402,9 +445,10 @@ input,select,textarea{font:inherit;color:inherit}
 <body>
 
 <div class="ann" id="ann" aria-live="polite">
-  <span class="on">توصيل لجميع الإمارات <b>·</b> الدفع عند الاستلام</span>
-  <span>خصم <b>10%</b> على المنتج الثاني تلقائياً بكود <b>SILVER10</b></span>
-  <span>عروض الثنائيات… وفّر <b>50 درهم</b></span>
+  <span class="on">🚚 توصيل <b>مجاني</b> للطلبات فوق 300 درهم</span>
+  <span>توصيل سريع لجميع الإمارات <b>·</b> الدفع عند الاستلام</span>
+  <span>جديد: بوكس <b>ديوان الخليج</b>… والتوصيل مجاني</span>
+  <span>خصم <b>10%</b> على المنتج الثاني تلقائياً</span>
 </div>
 
 <header class="hdr" id="top">
@@ -422,7 +466,7 @@ input,select,textarea{font:inherit;color:inherit}
   <nav class="nav" aria-label="الأقسام">
     <a href="#shop" data-goto="oud">العود المعطّر</a>
     <a href="#shop" data-goto="dukhoon">الدخون واللبان</a>
-    <a href="#shop" data-goto="gifts">هدايا عبق الخليج</a>
+    <a href="#shop" data-goto="gifts">الهدايا والبوكسات</a>
     <a href="#shop" data-goto="home">عطور المنزل</a>
     <a href="#offers">العروض</a>
     <a href="#story">عن سيلفرين</a>
@@ -438,10 +482,10 @@ input,select,textarea{font:inherit;color:inherit}
 
   <section class="trust" aria-label="مميزات الطلب">
     <div class="wrap trust-in">
-      <div class="trust-it"><svg viewBox="0 0 32 32"><path d="M3 9h16v13H3zM19 13h6l4 5v4h-10z"/><circle cx="9" cy="24" r="2.5"/><circle cx="24" cy="24" r="2.5"/></svg><div><b>توصيل لجميع الإمارات</b><span>من دبي إلى الفجيرة</span></div></div>
+      <div class="trust-it"><svg viewBox="0 0 32 32"><path d="M3 9h16v13H3zM19 13h6l4 5v4h-10z"/><circle cx="9" cy="24" r="2.5"/><circle cx="24" cy="24" r="2.5"/></svg><div><b>توصيل سريع</b><span>لجميع الإمارات</span></div></div>
       <div class="trust-it"><svg viewBox="0 0 32 32"><rect x="4" y="8" width="24" height="16" rx="2"/><circle cx="16" cy="16" r="3.5"/><path d="M8 12v0M24 20v0"/></svg><div><b>الدفع عند الاستلام</b><span>أو تحويل ورابط دفع</span></div></div>
       <div class="trust-it"><svg viewBox="0 0 32 32"><path d="M4 27V14l7 4v-4l7 4v-4l7 4V7h3v20z"/></svg><div><b>من مصنعنا مباشرة</b><span>تصنيع سيلفرين في عُمان</span></div></div>
-      <div class="trust-it"><svg viewBox="0 0 32 32"><path d="M6 26l1.6-4.8A10 10 0 1 1 11 24.6z"/></svg><div><b>خدمة على واتساب</b><span>نرد عليك ونأكد طلبك</span></div></div>
+      <div class="trust-it"><svg viewBox="0 0 32 32"><rect x="5" y="12" width="22" height="15" rx="1.5"/><path d="M3 8h26v4H3zM16 8v19M16 8c-2-4-7-5-7-1.5S14 8 16 8c2 0 7 2 7-1.5S18 4 16 8"/></svg><div><b>توصيل مجاني</b><span>للطلبات فوق 300 درهم</span></div></div>
     </div>
   </section>
 
@@ -467,8 +511,8 @@ input,select,textarea{font:inherit;color:inherit}
 
   <section class="sec band" id="offers" aria-labelledby="offH">
     <div class="wrap">
-      <div class="sec-h rv"><div><span class="kicker">عروض الثنائيات</span><h2 id="offH">اثنين مع بعض… ووفّر</h2><p>العرض يتحسب تلقائياً في السلة</p></div></div>
-      <div class="rail" id="rail"></div>
+      <div class="sec-h rv"><div><span class="kicker">عروض سيلفرين</span><h2 id="offH">عروض حصرية… وفّر أكثر</h2><p>كل العروض تتحسب تلقائياً في السلة</p></div></div>
+      <div id="rail"></div>
     </div>
   </section>
 
@@ -527,8 +571,8 @@ input,select,textarea{font:inherit;color:inherit}
       <div class="faq">
         <details><summary>كيف أطلب؟</summary><p>أضف المنتجات للسلة، اكتب بيانات التوصيل، واضغط "أرسل الطلب واتساب". تنفتح محادثة فيها طلبك جاهز… تضغط إرسال ونتواصل معك لتأكيد الطلب.</p></details>
         <details><summary>ما طرق الدفع المتاحة؟</summary><p>الدفع نقداً عند الاستلام، أو تحويل بنكي، أو رابط دفع إلكتروني نرسله لك.</p></details>
-        <details><summary>هل التوصيل لكل الإمارات؟</summary><p>نعم، نوصل لجميع الإمارات: دبي، أبوظبي، الشارقة، عجمان، رأس الخيمة، الفجيرة، أم القيوين والعين.</p></details>
-        <details><summary>كيف أحصل على خصم 10%؟</summary><p>أضف أي منتجين أو أكثر، والخصم بكود SILVER10 ينطبق تلقائياً على المنتج الثاني بدون ما تكتب شي.</p></details>
+        <details><summary>كم رسوم التوصيل؟</summary><p>توصيل سريع لجميع الإمارات، ومجاني لكل الطلبات فوق 300 درهم، ومجاني دائماً مع بوكس ديوان الخليج. تحت 300 درهم رسوم التوصيل 25 درهم فقط.</p></details>
+        <details><summary>كيف أستخدم أكواد الخصم؟</summary><p>خصم 10% على المنتج الثاني ينطبق تلقائياً. وعندك كود WELCOME5 (خصم 5% للطلبات من 200 درهم) وكود VIP50 (50 درهم خصم للطلبات فوق 500). اكتب الكود في السلة، ويطبّق النظام الخصم الأفضل لك.</p></details>
         <details><summary>أقدر أرسل الطلب هدية؟</summary><p>أكيد. فعّل خيار "الطلب هدية" في السلة واكتب نص البطاقة، واكتب عنوان المُهدى إليه.</p></details>
       </div>
     </div>
@@ -540,7 +584,7 @@ input,select,textarea{font:inherit;color:inherit}
     <div class="foot-g">
       <div><img src="assets/logo-light.png" alt="SILVERIN Perfumes" width="82" height="64" loading="lazy"><p style="margin:0;max-width:300px">عطور وبخور من مصنع سيلفرين… فخامة الخليج بلمسة عصرية.</p>
         <div class="pays"><span>الدفع عند الاستلام</span><span>تحويل بنكي</span><span>رابط دفع</span></div></div>
-      <div><h4>المتجر</h4><ul><li><a href="#shop" data-goto="oud">العود المعطّر</a></li><li><a href="#shop" data-goto="dukhoon">الدخون واللبان</a></li><li><a href="#shop" data-goto="gifts">هدايا عبق الخليج</a></li><li><a href="#shop" data-goto="home">عطور المنزل</a></li><li><a href="#offers">العروض</a></li></ul></div>
+      <div><h4>المتجر</h4><ul><li><a href="#shop" data-goto="oud">العود المعطّر</a></li><li><a href="#shop" data-goto="dukhoon">الدخون واللبان</a></li><li><a href="#shop" data-goto="gifts">الهدايا والبوكسات</a></li><li><a href="#shop" data-goto="home">عطور المنزل</a></li><li><a href="#offers">العروض</a></li></ul></div>
       <div><h4>سيلفرين</h4><ul><li><a href="#story">عن سيلفرين</a></li><li><a href="#faqH">الأسئلة المتكررة</a></li></ul></div>
       <div><h4>تواصل معنا</h4><ul><li><a href="https://wa.me/971508760798" target="_blank" rel="noopener" dir="ltr">+971 50 876 0798</a></li><li><a href="https://instagram.com/silverin.perfumes.uae" target="_blank" rel="noopener" dir="ltr">@silverin.perfumes.uae</a></li></ul></div>
     </div>
@@ -558,7 +602,7 @@ input,select,textarea{font:inherit;color:inherit}
   <div class="sh-top"><img src="assets/logo-dark.png" alt="" style="height:38px"><button class="ib" data-close aria-label="إغلاق"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
   <div class="sh-body">
     <nav class="mnav">
-      <button data-goto="all">كل المنتجات</button><button data-goto="oud">العود المعطّر</button><button data-goto="dukhoon">الدخون واللبان</button><button data-goto="gifts">هدايا عبق الخليج</button><button data-goto="home">عطور المنزل</button><a href="#offers" data-close>العروض</a><a href="#story" data-close>عن سيلفرين</a>
+      <button data-goto="all">كل المنتجات</button><button data-goto="oud">العود المعطّر</button><button data-goto="dukhoon">الدخون واللبان</button><button data-goto="gifts">الهدايا والبوكسات</button><button data-goto="home">عطور المنزل</button><a href="#offers" data-close>العروض</a><a href="#story" data-close>عن سيلفرين</a>
     </nav>
     <div class="mfoot"><span>تحتاج مساعدة؟</span><a class="btn btn-dark" href="https://wa.me/971508760798" target="_blank" rel="noopener">كلّمنا على واتساب</a></div>
   </div>
@@ -582,48 +626,101 @@ const WHATSAPP = "971508760798";
 const SECOND_ITEM_PCT = 10;
 const COUPON = "SILVER10";
 const IMGDIR = "assets/p/";
+const FREE_SHIP_MIN = 300;      // توصيل مجاني فوق هذا المبلغ
+const DELIVERY_FEE = 25;        // رسوم التوصيل تحت 300 درهم
+const FREE_SHIP_IDS = ["diwan"]; // منتجات توصيلها مجاني دائماً
+
+/* أكواد الخصم اليدوية (لا تتجمع مع خصم SILVER10 التلقائي — يطبّق الأفضل للعميل) */
+const CODES = {
+ "WELCOME5":{type:"pct",v:5,min:200,label:"خصم 5% على طلبك (للطلبات من 200 درهم)"},
+ "VIP50":{type:"amt",v:50,min:500,label:"50 درهم خصم للطلبات فوق 500 درهم"}
+};
 
 const CATS = [
  {id:"all",name:"الكل"},
- {id:"oud",name:"العود المعطّر",img:"dahn",sub:"معتّق وفاخر"},
+ {id:"oud",name:"العود المعطّر",img:"dahn",sub:"4 أصناف معتّقة"},
  {id:"dukhoon",name:"الدخون واللبان",img:"choc",sub:"تركيبات حصرية"},
- {id:"gifts",name:"هدايا عبق الخليج",img:"pbox",sub:"جاهزة للإهداء"},
+ {id:"gifts",name:"الهدايا والبوكسات",img:"diwan",sub:"جاهزة للإهداء"},
  {id:"home",name:"عطور المنزل",img:"spray",sub:"عبق لكل زاوية"}
 ];
 
 const PRODUCTS = [
- {id:"oud-dahn",cat:"oud",img:"dahn",gallery:["dahn","h_oud"],tag:"الأكثر فخامة",name:"عود دهن العود المعتّق",ds:"رائحة عود خام أصيلة وثبات يدوم أكثر من يوم.",sp:"80 جرام • حوالي 7 تولة",price:150,type:"burn"},
- {id:"oud-fr",cat:"oud",img:"fr",tag:"معتّق لمدة سنة",name:"العود الفرنسي المعتّق",ds:"عود بخلطة زيوت فرنسية فاخرة معتّقة بعناية لمدة سنة.",sp:"80 جرام • حوالي 7 تولة",price:130,type:"burn"},
- {id:"oud-sheikh",cat:"oud",img:"sheikh",tag:"فرنسي وعربي",name:"عود الشيخ عبدالله",ds:"مزيج مميز يجمع الزيوت الفرنسية والعربية في عود واحد.",sp:"100 جرام • حوالي 9 تولة",price:150,type:"burn"},
- {id:"choc",cat:"dukhoon",img:"choc",tag:"تركيبة حصرية",name:"دخون الشوكليت الفاخر",ds:"Velvet Chocolate: شوكليت دافئ مع الفانيلا ولمسات المسك الناعمة.",sp:"100 جرام • 30 قطعة",price:130,type:"burn"},
- {id:"ghazal",cat:"dukhoon",img:"ghz",tag:"نفحات فرنسية",name:"دخون غزال الفرنسي",ds:"رائحة فرنسية حلوة بلمسات مسكية ناعمة.",sp:"100 جرام",price:120,type:"burn"},
- {id:"luban",cat:"dukhoon",img:"lub",tag:"درجة أولى",name:"اللبان الحوجري الظفاري",ds:"فرز يدوي وحبات كبيرة مختارة بعناية… للتبخير والاستخدام اليومي.",sp:"نص كيلو أو كيلو",price:150,sizes:[{k:"نص كيلو",p:150},{k:"كيلو",p:280}],type:"burn"},
- {id:"box-perf",cat:"gifts",img:"pbox",gallery:["pbox","gift","h_col"],tag:"VIP Collection",name:"بوكس عطور عبق الخليج",ds:"3 عطور Extrait de Parfum داخل بوكس راقٍ: Midnight Oud • Signature • Blossom.",sp:"3 عطور Extrait de Parfum",price:200,type:"perfume"},
- {id:"box-inc",cat:"gifts",img:"bbox",gallery:["bbox","h_col"],tag:"VIP Collection",name:"بوكس بخور عبق الخليج",ds:"3 أنواع بخور مميزة: عود الشموخ • عود ريسوت • عود الديوان.",sp:"3 علب بخور",price:200,type:"burn"},
- {id:"spray",cat:"home",img:"spray",gallery:["spray","h_spray"],tag:"أي 3 بـ 150",name:"مرشات عبق الخليج",ds:"معطّر جو ومفارش فاخر… رشّة وحدة تغيّر جو المكان.",sp:"300 مل • اختر الريحة",price:70,variants:["Blossom","Signature","Midnight Oud"],type:"spray"}
+ {id:"oud-dahn",cat:"oud",img:"dahn",gallery:["dahn","h_oud"],tag:"الأكثر مبيعاً",hot:true,name:"عود دهن العود المعتّق",
+  ds:"ريحة عود خام أصيلة… وثبات يدوم أكثر من يوم.",sp:"80 جرام • حوالي 7 تولة",price:150,type:"burn",
+  story:"هذا العود اللي يخلّي الضيف يسأل قبل لا يقوم: «وش هالريحة؟». عود منقوع بدهن العود ومعتّق على مهل، دخانه كثيف وريحته خنينة تعبّي المجلس من أول جمرة، وتعلق في الملابس والشعر لين ثاني يوم. وعشان كذا هو الأكثر طلباً عند عملاء سيلفرين.",
+  hl:["ثبات يدوم أكثر من يوم","فوحان قوي يعبّي المجلس","منقوع بدهن العود ومعتّق"]},
+ {id:"oud-sheikh",cat:"oud",img:"sheikh",tag:"فرنسي وعربي",name:"عود الشيخ عبدالله",
+  ds:"خلطة تجمع فخامة الزيوت الفرنسية وأصالة العربية.",sp:"80 جرام • حوالي 7 تولة",price:150,type:"burn",
+  story:"لمن يبي الفخامة بتوازن. عود الشيخ عبدالله يجمع نعومة الزيوت الفرنسية مع عمق الزيوت العربية، فتطلع ريحة راقية وهادية تناسب المجالس الرسمية والمناسبات… ريحة تبيّن ذوقك من أول ما تدخل.",
+  hl:["مزيج فرنسي وعربي متوازن","مثالي للمجالس والمناسبات","ريحة راقية وغير مزعجة"]},
+ {id:"oud-arab",cat:"oud",img:"arab",tag:"جديد",isNew:true,name:"العود العربي المعتّق",
+  ds:"عود معتّق بالزيوت العربية… ريحة دافية وعميقة على طريقة الأوّلين.",sp:"80 جرام • حوالي 7 تولة",price:130,type:"burn",
+  story:"للي يحب العود على أصوله. العود العربي المعتّق مشبّع بزيوت عربية ثقيلة تعطيك ريحة دافية وعميقة، تذكّرك بمجالس الأوّلين وبخور العيد. خيار ممتاز للاستخدام اليومي بسعر يناسبك.",
+  hl:["زيوت عربية أصيلة","ريحة دافية وعميقة","مناسب للاستخدام اليومي"]},
+ {id:"oud-fr",cat:"oud",img:"fr",tag:"معتّق لمدة سنة",name:"العود الفرنسي المعتّق",
+  ds:"عود بخلطة زيوت فرنسية فاخرة معتّقة لمدة سنة.",sp:"80 جرام • حوالي 7 تولة",price:140,type:"burn",
+  story:"لعشّاق الريحة العصرية. خلطة زيوت فرنسية فاخرة تعتّقت مع العود لمدة سنة كاملة، فطلعت ريحة ناعمة وفوّاحة فيها لمسة حلاوة… تناسب الرجال والنساء.",
+  hl:["معتّق لمدة سنة","زيوت فرنسية فاخرة","ريحة ناعمة وفوّاحة"]},
+ {id:"choc",cat:"dukhoon",img:"choc",tag:"تركيبة حصرية",name:"دخون الشوكليت الفاخر",
+  ds:"Velvet Chocolate: شوكليت دافئ مع الفانيلا ولمسات المسك الناعمة.",sp:"100 جرام • 30 قطعة",price:130,type:"burn",
+  story:"دخون ما بتلقاه إلا عند سيلفرين. Velvet Chocolate تركيبة حصرية تجمع دفء الشوكليت مع الفانيلا ولمسة مسك ناعمة… ريحة حلوة وخنينة تحسّها أول ما تدخل البيت، وتعلق في الملابس والمفارش.",
+  hl:["تركيبة حصرية من سيلفرين","ريحة حلوة وخنينة","30 قطعة في العلبة"]},
+ {id:"ghazal",cat:"dukhoon",img:"ghz",tag:"نفحات فرنسية",name:"دخون غزال الفرنسي",
+  ds:"رائحة فرنسية حلوة بلمسات مسكية ناعمة.",sp:"100 جرام",price:120,type:"burn",
+  story:"خفيف على النفس وفوّاح. دخون غزال بنفحات فرنسية حلوة ولمسة مسك ناعمة، يناسب الاستقبال اليومي والجلسات النسائية، ويخلّي ريحة البيت نظيفة وأنيقة.",
+  hl:["نفحات فرنسية حلوة","لمسة مسك ناعمة","مثالي للاستخدام اليومي"]},
+ {id:"luban",cat:"dukhoon",img:"lub",tag:"درجة أولى",name:"اللبان الحوجري الظفاري",
+  ds:"لبان حوجري ظفاري، فرز يدوي وحبات كبيرة صافية.",sp:"نص كيلو أو كيلو",price:150,sizes:[{k:"نص كيلو",p:150},{k:"كيلو",p:280}],type:"burn",
+  story:"من أرض ظفار… أجود أنواع اللبان. حبات حوجري كبيرة وصافية مفروزة باليد، ريحتها نظيفة ومنعشة، تبخّر فيها البيت كل يوم وتحس بالفرق من أول مرة.",
+  hl:["حوجري ظفاري درجة أولى","فرز يدوي وحبات كبيرة","نص كيلو أو كيلو"]},
+ {id:"diwan",cat:"gifts",img:"diwan",gallery:["diwan","diwan_open","diwan_dxb","diwan_cafe"],tag:"جديد",isNew:true,freeShip:true,name:"بوكس ديوان الخليج",
+  ds:"3 مسك فاخر + 3 دهن عود في بوكس واحد.",sp:"6 عبوات زيوت عطرية • Musk & Oud",price:150,type:"oil",
+  story:"ستّ روائح في بوكس واحد… ثلاثة أنواع مسك فاخر وثلاثة أنواع دهن عود، تختار منها لكل مزاج ولكل مناسبة. بوكس ديوان الخليج بتصميم خريطة الخليج والأبراج، هدية فخمة توصلك مجاناً لين باب البيت.",
+  hl:["3 مسك فاخر + 3 دهن عود","التوصيل مجاني","عرض: 2 بوكس بـ 250 درهم"]},
+ {id:"box-perf",cat:"gifts",img:"pbox",gallery:["pbox","gift","h_col"],tag:"VIP Collection",name:"بوكس عطور عبق الخليج",
+  ds:"3 عطور Extrait de Parfum داخل بوكس راقٍ: Midnight Oud • Signature • Blossom.",sp:"3 عطور Extrait de Parfum",price:200,type:"perfume",
+  story:"هدية تختصر عليك الحيرة. ثلاث عطور Extrait de Parfum بتركيز عالي: Midnight Oud للفخامة، Signature للحضور اليومي، وBlossom للنعومة… في بوكس أنيق جاهز للإهداء.",
+  hl:["3 عطور Extrait de Parfum","بوكس فخم جاهز للإهداء","نضيف بطاقة إهداء باسمك"]},
+ {id:"box-inc",cat:"gifts",img:"bbox",gallery:["bbox","h_col"],tag:"VIP Collection",name:"بوكس بخور عبق الخليج",
+  ds:"3 أنواع بخور مميزة: عود الشموخ • عود ريسوت • عود الديوان.",sp:"3 علب بخور",price:200,type:"burn",
+  story:"ثلاث أنواع بخور مختارة بعناية: عود الشموخ، عود ريسوت، وعود الديوان… كل واحد بطابعه، في بوكس فخم يليق بمجلسك أو بهدية تفرّح.",
+  hl:["3 أنواع بخور مميزة","علب فاخرة بتصميم خليجي","مثالي للإهداء"]},
+ {id:"spray",cat:"home",img:"spray",gallery:["spray","h_spray"],tag:"أي 3 بـ 150",name:"مرشات عبق الخليج",
+  ds:"معطّر جو ومفارش فاخر… رشّة وحدة تغيّر جو المكان.",sp:"300 مل • اختر الريحة",price:70,variants:["Blossom","Signature","Midnight Oud"],type:"spray",
+  story:"رشّة وحدة وتتغيّر ريحة المكان. معطّر جو ومفارش بثلاث روائح فاخرة: Blossom الناعمة، Signature الأنيقة، وMidnight Oud العميقة… للمفارش والستاير والمجالس. واختار أي 3 بـ 150 درهم.",
+  hl:["300 مل","للمفارش والستاير والمجالس","أي 3 مرشات بـ 150 درهم"]}
 ];
 
+/* العروض الثنائية: تتحسب تلقائياً لو المنتجين في السلة */
 const BUNDLES = [
- {id:"b-boxes",name:"كوليكشن عبق الخليج",items:["box-perf","box-inc"],price:350},
+ {id:"b-boxes",name:"كوليكشن عبق الخليج",items:["box-perf","box-inc"],price:350,img:"h_col",featured:true,note:"العطور والبخور… هدية متكاملة"},
+ {id:"b-diwan",name:"ديوان الخليج + عود دهن العود",items:["diwan","oud-dahn"],price:250,img:"o_diwan",featured:true,free:true,note:"المسك ودهن العود مع الأكثر مبيعاً… وتوصيل مجاني"},
  {id:"b-oud",name:"عرض العود الفاخر",items:["oud-dahn","oud-sheikh"],price:250},
  {id:"b-frghz",name:"العود الفرنسي ودخون غزال",items:["oud-fr","ghazal"],price:200},
  {id:"b-chocghz",name:"عرض الدخون",items:["choc","ghazal"],price:200}
 ];
-const SPRAY_SET = {n:3,price:150};
+/* عروض الكمية */
+const SETS = [
+ {id:"spray",n:3,price:150,name:"عرض 3 مرشات"},
+ {id:"diwan",n:2,price:250,name:"عرض 2 بوكس ديوان الخليج"}
+];
 const PAY = ["كاش عند الاستلام","تحويل بنكي","رابط دفع"];
 const EMIRATES = ["دبي","أبوظبي","الشارقة","عجمان","رأس الخيمة","الفجيرة","أم القيوين","العين"];
 
-/* تقييمات العملاء الحقيقية تنضاف هنا: {name:"…", em:"دبي", text:"…"} */
+/* تقييمات العملاء الحقيقية فقط — من سكرين شوتات واتساب/إنستغرام:
+   REVIEWS: للقسم العام  {name:"…", em:"دبي", text:"…"}
+   PRODUCT_REVIEWS["oud-dahn"] = [{name:"…", em:"…", text:"…"}] */
 const REVIEWS = [];
+const PRODUCT_REVIEWS = {};
 
 const HERO = [
  {b:"b-boxes",img:"h_col",eyebrow:"عرض البوكسين",title:"كوليكشن عبق الخليج",text:"بوكس العطور + بوكس البخور… هدية متكاملة في تغليف فاخر."},
- {p:"oud-dahn",img:"h_oud",eyebrow:"الأكثر فخامة",title:"عود دهن العود المعتّق",text:"رائحة عود خام أصيلة وثبات يدوم أكثر من يوم."},
+ {b:"b-diwan",img:"o_diwan",eyebrow:"جديد • توصيل مجاني",title:"ديوان الخليج + عود دهن العود",text:"3 مسك فاخر و3 دهن عود مع العود الأكثر مبيعاً… بسعر واحد."},
+ {p:"oud-dahn",img:"h_oud",eyebrow:"الأكثر مبيعاً",title:"عود دهن العود المعتّق",text:"ريحة عود خام أصيلة وثبات يدوم أكثر من يوم."},
  {p:"choc",img:"choc",eyebrow:"تركيبة حصرية",title:"دخون الشوكليت الفاخر",text:"شوكليت دافئ مع الفانيلا ولمسات المسك… ما تلقاه إلا عندنا."},
  {p:"spray",img:"h_spray",eyebrow:"عبق لكل زاوية",title:"مرشات عبق الخليج",text:"Blossom • Signature • Midnight Oud — أي 3 مرشات بـ 150 درهم بدل 210."}
 ];
 
-/* الفيديوهات: ضع الملف في assets/v واكتب اسمه هنا، مثلاً VIDEOS["h_col"]="h_col.mp4" */
 const VIDEOS = {h_col:"h_col",h_oud:"h_oud",choc:"choc",h_spray:"h_spray"};
 const VIDDIR = "assets/v/";
 const canVideo = !matchMedia("(prefers-reduced-motion: reduce)").matches && !(navigator.connection&&navigator.connection.saveData);
@@ -632,12 +729,13 @@ function mediaHTML(img,alt,lazy,w,h){
   if(v&&canVideo) return `<video src="${VIDDIR+v}.mp4?v=${IMGV}" poster="${VIDDIR+v}.webp?v=${IMGV}" ${lazy?"":"autoplay"} muted loop playsinline preload="${lazy?"none":"auto"}" aria-label="${esc(alt)}"></video>`;
   return `<img src="${src(img)}" alt="${esc(alt)}" ${lazy?'loading="lazy"':'fetchpriority="high"'} width="${w}" height="${h}">`;
 }
-const MARQ=["عود معتّق","دخون بتركيبات حصرية","لبان ظفاري درجة أولى","هدايا جاهزة للإهداء","صناعة عُمانية","توصيل لكل الإمارات"];
+const MARQ=["عود معتّق","توصيل مجاني فوق 300 درهم","دخون بتركيبات حصرية","لبان ظفاري درجة أولى","جديد: بوكس ديوان الخليج","صناعة عُمانية"];
 
 const USE = {
  burn:"ضع قطعة صغيرة على الفحم أو المبخرة الكهربائية، واستمتع بالعبق.",
  perfume:"رشّ على نقاط النبض وعلى الملابس من مسافة قريبة لثبات أطول.",
- spray:"رشّ على المفارش والستائر والكنب من مسافة 30 سم تقريباً."
+ spray:"رشّ على المفارش والستائر والكنب من مسافة 30 سم تقريباً.",
+ oil:"ضع قليلاً على نقاط النبض أو على الملابس، ويمكن تمزجه مع عطرك المفضل."
 };
 
 /* ========= أدوات ========= */
@@ -646,9 +744,9 @@ const $$ = s=>[...document.querySelectorAll(s)];
 const P = id=>PRODUCTS.find(p=>p.id===id);
 const B = id=>BUNDLES.find(b=>b.id===id);
 const item = l=> l.bundle ? B(l.id) : P(l.id);
-const IMGV = "4";
+const IMGV = "5";
 const src = img=>IMGDIR+img+".webp?v="+IMGV;
-const imgOf = o=> o.items ? P(o.items[0]).img : o.img;
+const imgOf = o=> o.items ? (o.img||P(o.items[0]).img) : o.img;
 const fmt = n=>(Math.round(n*100)/100).toLocaleString("en-US")+" درهم";
 const sum = ids=>ids.reduce((a,i)=>a+P(i).price,0);
 const esc = s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -657,8 +755,10 @@ const store = {
   set(k,v){ try{ localStorage.setItem(k,JSON.stringify(v)); }catch(e){} }
 };
 let cart = store.get("slv_cart",[]).filter(l=>l && (l.bundle?B(l.id):P(l.id)));
+cart.forEach(l=>{ if(!l.bundle){ const p=P(l.id); l.unit=p.sizes?(p.sizes.find(z=>z.k===l.opt)||p.sizes[0]).p:p.price; } else l.unit=B(l.id).price; });
 let cust = store.get("slv_cust",{});
 let firstTip = store.get("slv_tip",false);
+let code = store.get("slv_code","");
 let cat = "all", q = "", sort = "def";
 const sel = {};
 PRODUCTS.forEach(p=>{ if(p.variants) sel[p.id]=p.variants[0]; if(p.sizes) sel[p.id]=p.sizes[0].k; });
@@ -666,7 +766,7 @@ const unitOf = (p,opt)=> p.sizes ? (p.sizes.find(z=>z.k===opt)||p.sizes[0]).p : 
 
 /* ========= محرك الأسعار ========= */
 function price(){
-  const units=[]; cart.forEach(l=>{ for(let i=0;i<l.qty;i++) units.push({id:l.id,opt:l.opt,p:l.unit,used:!!l.bundle,bundle:!!l.bundle}); });
+  const units=[]; cart.forEach(l=>{ const ids=l.bundle?B(l.id).items:[l.id]; for(let i=0;i<l.qty;i++) units.push({id:l.id,ids,opt:l.opt,p:l.unit,used:!!l.bundle,bundle:!!l.bundle}); });
   const sub = units.reduce((a,u)=>a+u.p,0);
   const lines=[];
   BUNDLES.forEach(b=>{
@@ -678,37 +778,52 @@ function price(){
     }
     if(n) lines.push({t:`${b.name} × ${n}`,v:(sum(b.items)-b.price)*n});
   });
-  const sp=units.filter(u=>!u.used&&u.id==="spray");
-  const sets=Math.floor(sp.length/SPRAY_SET.n);
-  for(let i=0;i<sets*SPRAY_SET.n;i++) sp[i].used=true;
-  if(sets) lines.push({t:`عرض 3 مرشات × ${sets}`,v:(SPRAY_SET.n*70-SPRAY_SET.price)*sets});
-  if(units.length>=2){
-    const free=units.filter(u=>!u.used).sort((a,b)=>a.p-b.p);
-    if(free.length){ lines.push({t:`كود ${COUPON}: خصم ${SECOND_ITEM_PCT}% على المنتج الثاني`,v:Math.round(free[0].p*SECOND_ITEM_PCT)/100,coupon:true}); }
-  }
+  SETS.forEach(s=>{
+    const pool=units.filter(u=>!u.used&&u.id===s.id); const k=Math.floor(pool.length/s.n);
+    for(let i=0;i<k*s.n;i++) pool[i].used=true;
+    if(k) lines.push({t:`${s.name} × ${k}`,v:(s.n*P(s.id).price-s.price)*k});
+  });
+  const offerDisc=lines.reduce((a,x)=>a+x.v,0);
+  const afterOffers=sub-offerDisc;
+  // خصم SILVER10 التلقائي
+  let auto=null;
+  if(units.length>=2){ const free=units.filter(u=>!u.used).sort((a,b)=>a.p-b.p); if(free.length) auto={t:`كود ${COUPON}: خصم ${SECOND_ITEM_PCT}% على المنتج الثاني`,v:Math.round(free[0].p*SECOND_ITEM_PCT)/100,coupon:true}; }
+  // الكود اليدوي
+  let man=null, codeMsg="";
+  if(code){ const c=CODES[code];
+    if(!c) codeMsg="الكود غير صحيح";
+    else if(afterOffers<c.min) codeMsg=`الكود ${code} يشتغل للطلبات من ${c.min} درهم`;
+    else man={t:`كود ${code}`,v:c.type==="pct"?Math.round(afterOffers*c.v)/100:c.v,code:true}; }
+  let best=null;
+  if(auto&&man){ best=man.v>=auto.v?man:auto; if(best===auto) codeMsg=`خصم ${COUPON} التلقائي أفضل لك في هذا الطلب`; }
+  else best=man||auto;
+  if(best) lines.push(best);
   const disc=lines.reduce((a,x)=>a+x.v,0);
+  const net=sub-disc;
+  const freeByItem=units.some(u=>u.ids.some(id=>FREE_SHIP_IDS.includes(id)));
+  const freeShip=units.length>0&&(net>=FREE_SHIP_MIN||freeByItem);
+  const ship=units.length? (freeShip?0:DELIVERY_FEE):0;
   const bsave=cart.filter(l=>l.bundle).reduce((a,l)=>a+(sum(B(l.id).items)-l.unit)*l.qty,0);
-  return {units,sub,lines,disc,saved:disc+bsave,total:sub-disc,count:units.length};
+  return {units,sub,lines,disc,net,ship,freeShip,freeByItem,toFree:Math.max(0,FREE_SHIP_MIN-net),saved:disc+bsave,total:net+ship,count:units.length,codeMsg,hasCoupon:!!(best&&best.coupon)};
 }
 function nudge(){
-  const r=price(); const pool=r.units.filter(u=>!u.used);
+  const r=price(); const pool=r.units.filter(u=>!u.used&&!u.bundle);
   for(const b of BUNDLES){
     const have=b.items.filter(id=>pool.some(u=>u.id===id));
     if(have.length===1){
       const miss=b.items.find(id=>id!==have[0]);
       if(!cart.some(l=>l.id===miss)){
         const extra=b.price-P(have[0]).price;
-        return {html:`أضف <b>${P(miss).name}</b> بـ ${extra} درهم بدل ${P(miss).price} واحصل على <b>${b.name}</b>`,add:[miss]};
+        return {html:`أضف <b>${P(miss).name}</b> بـ ${extra} درهم بس بدل ${P(miss).price} واحصل على <b>${b.name}</b>${b.free?" + توصيل مجاني":""}`,add:[miss]};
       }
     }
   }
-  const sp=pool.filter(u=>u.id==="spray").length;
-  if(sp===1||sp===2){ const need=3-sp; return {html:`أضف ${need===1?"مرشاً واحداً":"مرشّين"} وتصير الـ 3 مرشات بـ 150 بدل 210`,add:Array(need).fill("spray")}; }
+  for(const s of SETS){ const n=pool.filter(u=>u.id===s.id).length%s.n; if(n){ const need=s.n-n; return {html:`أضف ${need} ${s.id==="spray"?(need===1?"مرش":"مرشات"):"بوكس"} وتاخذ ${s.name.replace("عرض ","")} بـ ${s.price} درهم`,add:Array(need).fill(s.id)}; } }
   if(r.count===1) return {html:`أضف أي منتج ثانٍ واحصل على <b>خصم ${SECOND_ITEM_PCT}%</b> عليه تلقائياً`,scroll:true};
   return null;
 }
 
-/* ========= السلة ========= */
+/* ========= السلة: إضافة ========= */
 function afterAdd(msg,silent){
   if(!firstTip){ firstTip=true; store.set("slv_tip",true); toast("أُضيف للسلة ✓ أضف منتجاً ثانياً وخذ خصم 10%"); }
   else if(!silent) toast(msg);
@@ -731,7 +846,8 @@ function priceHTML(p){ return p.sizes?`<small>من</small> ${p.price} <small>د�
 function cardHTML(p){
   const inC=cart.some(l=>l.id===p.id);
   const opt=p.variants||p.sizes;
-  return `<article class="card"><a class="ph" href="#p/${p.id}" aria-label="${esc(p.name)}"><span class="badge ${p.tag.includes("3")?"gold":""}">${esc(p.tag)}</span><img src="${src(p.img)}" alt="${esc(p.name)}" loading="lazy" width="1200" height="1200"></a>
+  const gold=p.hot||p.isNew||p.tag.includes("3");
+  return `<article class="card"><a class="ph" href="#p/${p.id}" aria-label="${esc(p.name)}"><span class="badge ${gold?"gold":""}">${p.hot?"★ ":""}${esc(p.tag)}</span>${p.freeShip?`<span class="badge ship">توصيل مجاني</span>`:""}<img src="${src(p.img)}" alt="${esc(p.name)}" loading="lazy" width="1200" height="1200"></a>
    <div class="bd"><h3><a href="#p/${p.id}">${esc(p.name)}</a></h3><div class="sp">${esc(p.sp)}</div><div class="pr">${priceHTML(p)}</div>
    <button class="btn ${inC?"in":"btn-dark"}" data-quick="${p.id}">${opt?"اختر":(inC?"في السلة ✓ أضف المزيد":"أضف إلى السلة")}</button></div></article>`;
 }
@@ -777,10 +893,22 @@ function renderGrid(){
   $$("#tabs .tab").forEach(t=>t.setAttribute("aria-pressed",t.dataset.cat===cat));
 }
 function renderRail(){
-  $("#rail").innerHTML=BUNDLES.map(b=>{const was=sum(b.items);return `<article class="offer">
+  const feat=BUNDLES.filter(b=>b.featured), rest=BUNDLES.filter(b=>!b.featured);
+  const fHTML=feat.map(b=>{const was=sum(b.items);return `<article class="fo">
+    <button class="fo-im" data-bopen="${b.id}" aria-label="${esc(b.name)}"><img src="${src(b.img)}" alt="${esc(b.name)}" loading="lazy" width="1600" height="1280"><span class="fo-save">وفّر ${was-b.price} درهم</span>${b.free?`<span class="fo-ship">توصيل مجاني</span>`:""}</button>
+    <div class="fo-bd"><h3>${b.name}</h3><p>${b.note||""}</p><div class="inc">${b.items.map(i=>P(i).name).join(" + ")}</div>
+    <div class="row"><div class="amt">${b.price}<small> درهم</small><s>${was}</s></div><button class="btn btn-gold" data-bundle="${b.id}">أضف العرض</button></div></div></article>`}).join("");
+  const rHTML=rest.map(b=>{const was=sum(b.items);return `<article class="offer">
    <button class="duo" data-bopen="${b.id}" aria-label="${esc(b.name)}">${b.items.map(id=>`<img src="${src(P(id).img)}" alt="" loading="lazy" width="1200" height="1200">`).join("")}<span class="plus">+</span></button>
    <div class="bd"><span class="saveb">وفّر ${was-b.price} درهم</span><h3>${b.name}</h3><div class="inc">${b.items.map(i=>P(i).name).join(" + ")}</div>
    <div class="row"><div class="amt">${b.price}<small> درهم</small><s>${was}</s></div><button class="btn btn-light btn-sm" data-bundle="${b.id}">أضف العرض</button></div></div></article>`}).join("");
+  const setHTML=SETS.map(s=>{const p=P(s.id),was=p.price*s.n;return `<div class="qo"><img src="${src(p.img)}" alt="" loading="lazy"><div><b>${s.id==="spray"?"أي 3 مرشات":"2 بوكس ديوان الخليج"} بـ ${s.price} درهم</b><span>بدل ${was} درهم${p.freeShip?" • توصيل مجاني":""}</span></div><button class="btn btn-light btn-sm" data-goset="${s.id}">${s.id==="spray"?"اختر":"أضف 2"}</button></div>`}).join("");
+  const codeHTML=[{c:COUPON,d:"خصم 10% على المنتج الثاني",auto:true},...Object.entries(CODES).map(([c,o])=>({c,d:o.label}))].map(x=>`<div class="cd"><div><b dir="ltr">${x.c}</b><span>${x.d}</span></div>${x.auto?`<em>تلقائي</em>`:`<button class="btn btn-ghost-l btn-sm" data-copy="${x.c}">نسخ</button>`}</div>`).join("")
+    +`<div class="cd"><div><b>🚚 توصيل مجاني</b><span>لكل الطلبات فوق ${FREE_SHIP_MIN} درهم</span></div><em>تلقائي</em></div>`;
+  $("#rail").innerHTML=`<div class="fo-g">${fHTML}</div>
+    <h3 class="sub-h">عروض الثنائيات</h3><div class="rail">${rHTML}</div>
+    <h3 class="sub-h">عروض الكمية</h3><div class="qo-g">${setHTML}</div>
+    <h3 class="sub-h">أكواد الخصم</h3><div class="cd-g">${codeHTML}</div>`;
 }
 function renderReviews(){
   if(!REVIEWS.length) return;
@@ -792,9 +920,9 @@ function renderReviews(){
 const fsel={};
 function renderFinder(){
   if(!fsel.mood){ return; }
-  const map={oud:["b-oud","oud-dahn","oud-sheikh"],sweet:["b-chocghz","choc","ghazal"],home:["spray","box-inc","b-boxes"],luban:["luban","box-inc","b-frghz"]};
+  const map={oud:["oud-dahn","b-diwan","b-oud"],sweet:["b-chocghz","choc","ghazal"],home:["spray","box-inc","b-boxes"],luban:["luban","oud-arab","box-inc"]};
   let ids=[...map[fsel.mood]];
-  if(fsel.who==="gift") ids=["b-boxes","box-perf",...ids.filter(x=>x!=="b-boxes")];
+  if(fsel.who==="gift") ids=["diwan","b-boxes",...ids.filter(x=>x!=="b-boxes"&&x!=="diwan")];
   ids=[...new Set(ids)].slice(0,3);
   $("#fres").innerHTML=ids.map(id=>{const b=B(id),p=P(id);
     if(b){const was=sum(b.items);return `<div class="fr"><img src="${src(imgOf(b))}" alt=""><div class="t"><b>${b.name}</b><span>${b.price} درهم <s>${was}</s></span></div><button class="btn btn-dark btn-sm" data-bundle="${b.id}">أضف</button></div>`;}
@@ -809,19 +937,23 @@ function openDetail(id){
   let opts="";
   if(p.variants) opts=`<p class="opt-h">اختر الريحة</p><div class="opts">${p.variants.map(v=>`<button class="chip" data-sel="${v}" aria-pressed="${sel[id]===v}" dir="ltr">${v}</button>`).join("")}</div>`;
   if(p.sizes) opts=`<p class="opt-h">اختر الوزن</p><div class="opts">${p.sizes.map(z=>`<button class="chip" data-sel="${z.k}" aria-pressed="${sel[id]===z.k}">${z.k} • ${z.p} درهم</button>`).join("")}</div>`;
-  const also=PRODUCTS.filter(x=>x.id!==id&&(x.cat===p.cat||x.cat==="gifts")).slice(0,4);
+  const also=[...PRODUCTS.filter(x=>x.id!==id&&x.cat===p.cat),...PRODUCTS.filter(x=>x.id!==id&&x.cat!==p.cat&&(x.hot||x.isNew))].slice(0,4);
   $("#dTitle").textContent=p.name;
   const g=p.gallery||[p.img];
   $("#dBody").innerHTML=`<div class="pd"><div class="gal"><div class="track" id="gTrack">${g.map((im,k)=>mediaHTML(im,p.name,k>0,1200,1200)).join("")}</div>${g.length>1?`<div class="gdots" id="gDots">${g.map((_,k)=>`<i class="${k?"":"on"}"></i>`).join("")}</div>`:""}</div>
    <div class="info"><span class="tagl">${esc(p.tag)}</span><h2>${esc(p.name)}</h2>
    <div class="price"><span id="dPrice"></span>${p.id==="spray"?`<span class="saveb" style="color:var(--gold);border-color:var(--gold-2)">أي 3 بـ 150</span>`:""}</div>
-   <p class="ds">${esc(p.ds)}</p>${opts}
+   <p class="ds">${esc(p.ds)}</p>
+   ${p.hl?`<ul class="hl">${p.hl.map(x=>`<li>${esc(x)}</li>`).join("")}</ul>`:""}${opts}
    <div class="buy"><div class="qty"><button data-dq="1" aria-label="زيادة">+</button><span id="dq">1</span><button data-dq="-1" aria-label="إنقاص">−</button></div>
    <button class="btn btn-dark" id="dAdd">أضف إلى السلة</button></div>
    ${partner?`<div class="pair"><img src="${src(partner.img)}" alt=""><div class="t"><b>يكمّله: ${partner.name}</b>الاثنين بـ ${b.price} بدل ${sum(b.items)} درهم</div><button class="btn btn-dark btn-sm" data-bundle="${b.id}">أضف العرض</button></div>`:""}
+   ${p.story?`<div class="story-p"><h4>ليش بتحبه؟</h4><p>${esc(p.story)}</p></div>`:""}
    <div class="specs"><div><span>الحجم</span><b>${esc(p.sp)}</b></div><div><span>الاستخدام</span><b style="font-weight:400;text-align:left;max-width:65%">${USE[p.type]}</b></div></div>
-   <div class="notes"><div><svg viewBox="0 0 24 24"><path d="M3 7h11v9H3zM14 10h4l3 3v3h-7z"/></svg>توصيل لجميع الإمارات</div><div><svg viewBox="0 0 24 24"><rect x="3" y="6" width="18" height="12" rx="2"/><circle cx="12" cy="12" r="2.5"/></svg>الدفع عند الاستلام متاح</div><div><svg viewBox="0 0 24 24"><path d="M12 3l2.6 5.4 5.9.9-4.3 4.1 1 5.9L12 16.5 6.8 19.3l1-5.9L3.5 9.3l5.9-.9z"/></svg>خصم 10% على المنتج الثاني تلقائياً</div></div>
-   <button class="btn btn-line btn-block" id="dShare" style="margin-top:18px">شارك المنتج</button>
+   <div class="notes"><div><svg viewBox="0 0 24 24"><path d="M3 7h11v9H3zM14 10h4l3 3v3h-7z"/></svg>${p.freeShip?"توصيل سريع ومجاني لهذا المنتج":`توصيل سريع • مجاني للطلبات فوق ${FREE_SHIP_MIN} درهم`}</div><div><svg viewBox="0 0 24 24"><rect x="3" y="6" width="18" height="12" rx="2"/><circle cx="12" cy="12" r="2.5"/></svg>الدفع عند الاستلام متاح</div><div><svg viewBox="0 0 24 24"><path d="M12 3l2.6 5.4 5.9.9-4.3 4.1 1 5.9L12 16.5 6.8 19.3l1-5.9L3.5 9.3l5.9-.9z"/></svg>خصم 10% على المنتج الثاني تلقائياً</div></div>
+   <div class="prev"><h4>آراء العملاء</h4>${(PRODUCT_REVIEWS[p.id]||[]).length?(PRODUCT_REVIEWS[p.id]).map(r=>`<figure class="rev"><div class="st">★★★★★</div><p>${esc(r.text)}</p><small>${esc(r.name)}${r.em?" • "+esc(r.em):""}</small></figure>`).join(""):`<p class="muted">جرّبت ${esc(p.name)}؟ شاركنا رأيك ونحطه هنا.</p>`}
+   <a class="btn btn-line btn-block" href="https://wa.me/${WHATSAPP}?text=${encodeURIComponent("تقييمي لـ "+p.name+": ")}" target="_blank" rel="noopener">قيّم المنتج على واتساب</a></div>
+   <button class="btn btn-line btn-block" id="dShare" style="margin-top:12px">شارك المنتج</button>
    </div></div>
    <div class="also"><h4>قد يعجبك أيضاً</h4><div class="grid">${also.map(cardHTML).join("")}</div></div>
    <div class="sbuy" id="sBuy"><b id="sPr"></b><button class="btn btn-dark" id="sAdd">أضف إلى السلة</button></div>`;
@@ -835,12 +967,12 @@ function updD(){ if(!curP) return; $("#dq").textContent=dQty; const u=unitOf(cur
 function openBundle(b){
   curP=null; const was=sum(b.items);
   $("#dTitle").textContent=b.name;
-  $("#dBody").innerHTML=`<div class="pd"><div class="gal" style="display:grid;grid-template-columns:1fr 1fr">${b.items.map(id=>`<img src="${src(P(id).img)}" alt="${esc(P(id).name)}">`).join("")}</div>
-   <div class="info"><span class="tagl">عرض الثنائيات</span><h2>${b.name}</h2>
+  $("#dBody").innerHTML=`<div class="pd">${b.img?`<div class="gal"><img src="${src(b.img)}" alt="${esc(b.name)}" style="width:100%;height:100%;object-fit:cover"></div>`:`<div class="gal" style="display:grid;grid-template-columns:1fr 1fr">${b.items.map(id=>`<img src="${src(P(id).img)}" alt="${esc(P(id).name)}">`).join("")}</div>`}
+   <div class="info"><span class="tagl">${b.free?"عرض خاص • توصيل مجاني":"عرض الثنائيات"}</span><h2>${b.name}</h2>${b.note?`<p class="ds">${b.note}</p>`:""}
    <div class="price">${b.price} <small>درهم</small><s style="font-size:16px;color:var(--muted);font-weight:400">${was}</s><span class="saveb" style="color:var(--gold);border-color:var(--gold-2)">وفّر ${was-b.price}</span></div>
    <div class="specs">${b.items.map(id=>`<div><span>${P(id).name}</span><b>${P(id).price} درهم</b></div>`).join("")}</div>
    <button class="btn btn-dark btn-block" data-bundle="${b.id}">أضف العرض للسلة</button>
-   <div class="notes" style="margin-top:16px"><div><svg viewBox="0 0 24 24"><path d="M3 7h11v9H3zM14 10h4l3 3v3h-7z"/></svg>توصيل لجميع الإمارات</div><div><svg viewBox="0 0 24 24"><rect x="3" y="6" width="18" height="12" rx="2"/><circle cx="12" cy="12" r="2.5"/></svg>الدفع عند الاستلام متاح</div></div>
+   <div class="notes" style="margin-top:16px"><div><svg viewBox="0 0 24 24"><path d="M3 7h11v9H3zM14 10h4l3 3v3h-7z"/></svg>${b.free?"توصيل سريع ومجاني":"توصيل سريع لجميع الإمارات"}</div><div><svg viewBox="0 0 24 24"><rect x="3" y="6" width="18" height="12" rx="2"/><circle cx="12" cy="12" r="2.5"/></svg>الدفع عند الاستلام متاح</div></div>
    </div></div>
    <div class="also"><h4>منتجات العرض</h4><div class="grid">${b.items.map(id=>cardHTML(P(id))).join("")}</div></div>`;
   openSheet("#detail");
@@ -850,14 +982,16 @@ function openBundle(b){
 function renderCart(){
   const r=price(), n=nudge();
   if(!cart.length){ $("#cBody").innerHTML=`<div class="c-empty"><b>سلّتك فاضية</b>اختر من العروض أو المنتجات وابدأ<br><button class="btn btn-dark" data-close data-goto="all" style="margin-top:18px">ابدأ التسوق</button></div>`; return; }
-  const hasCoupon=r.lines.some(x=>x.coupon);
+  const hasCoupon=r.hasCoupon;
   $("#cBody").innerHTML=cart.map((l,i)=>{const p=item(l);
      const sub=l.bundle?`<small>${p.items.map(x=>P(x).name).join(" + ")}</small>`:(l.opt?`<small dir="auto">${esc(l.opt)}</small>`:"");
      return `<div class="ci"><img src="${src(imgOf(p))}" alt=""><div class="n"><b>${p.name}</b>${sub}<small>${fmt(l.unit)}${l.bundle?` <s>${sum(p.items)}</s>`:""}</small></div>
       <div class="rt"><span class="lp">${fmt(l.unit*l.qty)}</span><div class="qty"><button data-inc="${i}" aria-label="زيادة">+</button><span>${l.qty}</span><button data-dec="${i}" aria-label="إنقاص">−</button></div></div></div>`}).join("")
-  + `<div class="prog">${hasCoupon?`<b>✓ تم تفعيل كود ${COUPON}</b> وخصم 10% مطبّق`:`باقي لك <b>منتج واحد</b> وتحصل على خصم 10%`}<div class="rail2"><i style="width:${hasCoupon?100:50}%"></i></div></div>`
+  + `<div class="prog">${r.freeShip?`<b>🚚 توصيلك مجاني</b>${r.freeByItem?" مع بوكس ديوان الخليج":""}`:`باقي لك <b>${fmt(r.toFree)}</b> وتوصيلك مجاني 🚚`}<div class="rail2"><i style="width:${r.freeShip?100:Math.min(100,Math.round(r.net/FREE_SHIP_MIN*100))}%"></i></div></div>`
+  + (r.count===1?`<div class="prog" style="margin-top:6px">أضف <b>منتج ثانٍ</b> وخذ خصم 10% تلقائياً</div>`:"")
   + (n?`<div class="nudge"><div>${n.html}</div>${n.add?`<button class="btn btn-dark btn-sm" data-nudge='${JSON.stringify(n.add)}'>أضف</button>`:`<button class="btn btn-line btn-sm" data-close data-goto="all">تسوّق</button>`}</div>`:"")
-  + `<div class="tot"><div><span>المجموع</span><span>${fmt(r.sub)}</span></div>${r.lines.map(x=>`<div class="d"><span>${x.t}</span><span>− ${fmt(x.v)}</span></div>`).join("")}<div class="g"><span>الإجمالي</span><span>${fmt(r.total)}</span></div></div>
+  + `<div class="codebox"><input id="fCode" placeholder="عندك كود خصم؟" value="${esc(code)}" dir="ltr" autocapitalize="characters"><button class="btn btn-line btn-sm" id="applyCode">${code?"تغيير":"تطبيق"}</button></div>${r.codeMsg?`<div class="codemsg">${r.codeMsg}</div>`:""}`
+  + `<div class="tot"><div><span>المجموع</span><span>${fmt(r.sub)}</span></div>${r.lines.map(x=>`<div class="d"><span>${x.t}</span><span>− ${fmt(x.v)}</span></div>`).join("")}<div><span>التوصيل</span><span>${r.ship?fmt(r.ship):"<b style='color:var(--ok)'>مجاني</b>"}</span></div><div class="g"><span>الإجمالي</span><span>${fmt(r.total)}</span></div></div>
      ${r.saved?`<div class="saved">وفّرت ${fmt(r.saved)} في هذا الطلب 🎉</div>`:""}
   <div class="form"><h4>بيانات التوصيل</h4>
    <label>الاسم<input id="fName" autocomplete="name" value="${esc(cust.n||"")}"></label>
@@ -881,7 +1015,7 @@ function refresh(){
   lastCount=r.count;
   $("#dock").classList.toggle("on",r.count>0); $("#wa").classList.toggle("up",r.count>0);
   $("#dTot").textContent=fmt(r.total);
-  $("#dSub").textContent=r.count+" منتج"+(r.saved?` • وفّرت ${fmt(r.saved)}`:"");
+  $("#dSub").textContent=r.count+" منتج • "+(r.freeShip?"توصيل مجاني ✓":`باقي ${fmt(r.toFree)} للتوصيل المجاني`);
   renderGrid();
   if($("#cart").classList.contains("on")) renderCart();
 }
@@ -946,6 +1080,9 @@ document.addEventListener("click",e=>{
   else if(t.id==="bMenu"){ openSheet("#menu"); }
   else if(t.id==="bSearch"){ const b=$("#sbar"); b.classList.toggle("on"); if(b.classList.contains("on")) $("#q").focus(); }
   else if(t.id==="send"){ sendOrder(e,t); }
+  else if(t.id==="applyCode"){ code=($("#fCode").value||"").trim().toUpperCase(); store.set("slv_code",code); refresh(); renderCart(); const r=price(); if(code&&!r.codeMsg) toast("تم تطبيق الكود ✓"); }
+  else if(d.copy){ const c=d.copy; code=c; store.set("slv_code",c); try{navigator.clipboard.writeText(c);}catch(err){} toast(`تم نسخ الكود ${c} وسيُطبّق في السلة ✓`); refresh(); }
+  else if(d.goset){ if(d.goset==="spray"){ location.hash="p/spray"; } else { add(d.goset,"",2,true); toast("أُضيف 2 بوكس ديوان الخليج بـ 250 ✓"); } }
 });
 async function shareP(p){
   const url=location.origin+location.pathname+"#p/"+p.id;
@@ -962,6 +1099,7 @@ function sendOrder(ev,a){
   let m=`🛍️ طلب جديد • سيلفرين الإمارات\nرقم الطلب: ${no}\n\n`;
   cart.forEach(l=>{ const p=item(l); m+=`• ${p.name}${l.bundle?` [${p.items.map(x=>P(x).name).join(" + ")}]`:""}${l.opt?` (${l.opt})`:""} × ${l.qty} = ${l.unit*l.qty} درهم\n`; });
   m+=`\nالمجموع: ${r.sub} درهم\n`; r.lines.forEach(x=>{ m+=`🎁 ${x.t}: −${x.v} درهم\n`; });
+  m+=`🚚 التوصيل: ${r.ship?r.ship+" درهم":"مجاني"}\n`;
   m+=`✅ الإجمالي: ${r.total} درهم${r.saved?` (وفّر ${r.saved} درهم)`:""}\n\n👤 ${n}\n📞 ${ph}\n📍 ${em} • ${ad}\n💳 ${pay}`;
   if($("#fGift").checked) m+=`\n🎀 هدية${$("#fGiftMsg").value.trim()?` • البطاقة: ${$("#fGiftMsg").value.trim()}`:""}`;
   a.href="https://wa.me/"+WHATSAPP+"?text="+encodeURIComponent(m);
