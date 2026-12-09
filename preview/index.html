@@ -4,6 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#f7f4ee">
+<link rel="preload" as="image" href="assets/p/h_col.webp">
 <meta name="robots" content="noindex">
 <title>سيلفرين للعطور | عود، دخون وهدايا فاخرة في الإمارات</title>
 <meta name="description" content="عود معطّر، دخون، لبان ظفاري وهدايا عبق الخليج من مصنع سيلفرين. توصيل لجميع الإمارات والدفع عند الاستلام.">
@@ -17,7 +18,7 @@
   --ink:#121211; --ink-2:#2b2a27; --muted:#77705f; --line:#e6dfd1; --line-2:#d9cfbd;
   --ivory:#f7f4ee; --paper:#fffdf8; --sand:#efe9de;
   --gold:#9c7b3e; --gold-2:#c8a96a; --gold-soft:#f1e7d2;
-  --night:#0d0d0e; --night-2:#18171a; --night-line:#2c2a2e; --on-night:#efe9dc; --on-night-2:#b7ad99;
+  --stage:#ece4d6; --night:#0d0d0e; --night-2:#18171a; --night-line:#2c2a2e; --on-night:#efe9dc; --on-night-2:#b7ad99;
   --ok:#2f6b4f; --err:#a3352b;
   --r:6px; --wrap:1200px;
   --sans:'IBM Plex Sans Arabic',system-ui,-apple-system,'Segoe UI',Tahoma,sans-serif;
@@ -85,7 +86,7 @@ input,select,textarea{font:inherit;color:inherit}
 .btn-block{width:100%}
 
 /* ---------- hero ---------- */
-.hero{background:var(--night);color:var(--on-night);position:relative;overflow:hidden}
+.hero{background:var(--stage);color:var(--ink);position:relative;overflow:hidden}
 .hero-track{display:grid}
 .slide{grid-area:1/1;opacity:0;visibility:hidden;transition:opacity .8s,visibility .8s;display:grid}
 .slide.on{opacity:1;visibility:visible}
@@ -93,27 +94,27 @@ input,select,textarea{font:inherit;color:inherit}
 .slide .media img{width:100%;height:100%;object-fit:cover;transform:scale(1.06);transition:transform 6s ease-out}
 .slide.on .media img{transform:scale(1)}
 .slide .media.duo{display:grid;grid-template-columns:1fr 1fr}
-.slide .media::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(13,13,14,0) 55%,var(--night) 99%)}
+.slide .media::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(236,228,214,0) 55%,rgba(236,228,214,.6) 82%,var(--stage) 100%)}
 .slide .copy{padding:0 22px 46px;margin-top:-56px;position:relative;z-index:2}
-.eyebrow{display:inline-block;font-size:12px;letter-spacing:.12em;color:var(--gold-2);border:1px solid rgba(200,169,106,.5);padding:4px 12px;border-radius:999px;margin-bottom:12px}
+.eyebrow{display:inline-block;font-size:12px;letter-spacing:.12em;color:var(--gold);border:1px solid rgba(156,123,62,.45);padding:4px 12px;border-radius:999px;margin-bottom:12px}
 .slide h1,.slide h2{font-size:clamp(28px,7.6vw,52px);font-weight:600;line-height:1.2;margin:0 0 8px;letter-spacing:-.01em}
-.slide p{margin:0 0 16px;color:var(--on-night-2);font-size:15.5px;max-width:460px}
+.slide p{margin:0 0 16px;color:var(--ink-2);font-size:15.5px;max-width:460px}
 .hprice{display:flex;align-items:baseline;gap:10px;margin-bottom:18px}
-.hprice b{font-size:30px;font-weight:600;color:var(--on-night)}
+.hprice b{font-size:30px;font-weight:600;color:var(--ink)}
 .hprice b small{font-size:15px;font-weight:400;margin-inline-start:4px}
-.hprice s{color:var(--on-night-2);font-size:16px}
-.hprice .save{font-size:12.5px;background:var(--gold-2);color:#1a1408;padding:3px 10px;border-radius:999px;font-weight:600}
+.hprice s{color:var(--muted);font-size:16px}
+.hprice .save{font-size:12.5px;background:var(--ink);color:var(--ivory);padding:3px 10px;border-radius:999px;font-weight:600}
 .cta{display:flex;gap:10px;flex-wrap:wrap}
 .hero-ui{position:absolute;bottom:18px;inset-inline-end:22px;display:flex;gap:8px;z-index:3}
-.dot{width:26px;height:3px;background:rgba(239,233,220,.25);border-radius:2px;overflow:hidden;position:relative}
-.dot i{position:absolute;inset:0;background:var(--on-night);transform-origin:right;transform:scaleX(0)}
+.dot{width:26px;height:3px;background:rgba(18,18,17,.15);border-radius:2px;overflow:hidden;position:relative}
+.dot i{position:absolute;inset:0;background:var(--ink);transform-origin:right;transform:scaleX(0)}
 .dot.on i{animation:fill var(--d,5.5s) linear forwards}
 .dot.done i{transform:scaleX(1)}
 @keyframes fill{to{transform:scaleX(1)}}
 @media(min-width:900px){
   .slide{grid-template-columns:1fr 1fr;align-items:center;min-height:560px}
   .slide .media{aspect-ratio:auto;height:100%;order:2}
-  .slide .media::after{background:linear-gradient(270deg,rgba(13,13,14,0) 60%,var(--night) 100%)}
+  .slide .media::after{background:linear-gradient(90deg,rgba(236,228,214,0) 68%,rgba(236,228,214,.55) 88%,var(--stage) 100%)}
   .slide .copy{margin:0;padding:60px 8% 60px 40px}
   .hero-ui{inset-inline-end:auto;inset-inline-start:8%;bottom:40px}
 }
@@ -137,7 +138,7 @@ input,select,textarea{font:inherit;color:inherit}
 
 /* categories */
 .cats{display:grid;grid-template-columns:1fr 1fr;gap:10px}
-.cat{position:relative;aspect-ratio:4/5;overflow:hidden;border-radius:var(--r);background:var(--night);text-align:start}
+.cat{position:relative;aspect-ratio:4/5;overflow:hidden;border-radius:var(--r);background:var(--sand);text-align:start}
 .cat img{width:100%;height:100%;object-fit:cover;transition:transform .7s}
 .cat:hover img{transform:scale(1.05)}
 .cat::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(0,0,0,0) 45%,rgba(0,0,0,.78))}
@@ -159,10 +160,10 @@ input,select,textarea{font:inherit;color:inherit}
 @media(min-width:700px){.grid{grid-template-columns:repeat(3,1fr);gap:34px 20px}}
 @media(min-width:1050px){.grid{grid-template-columns:repeat(4,1fr)}}
 .card{display:flex;flex-direction:column;min-width:0}
-.card .ph{position:relative;aspect-ratio:1/1;overflow:hidden;border-radius:var(--r);background:var(--night);display:block;width:100%}
+.card .ph{position:relative;aspect-ratio:1/1;overflow:hidden;border-radius:var(--r);background:var(--sand);display:block;width:100%}
 .card .ph img{width:100%;height:100%;object-fit:cover;transition:transform .7s}
 .card:hover .ph img{transform:scale(1.05)}
-.badge{position:absolute;top:10px;inset-inline-start:10px;background:var(--ivory);color:var(--ink);font-size:11.5px;font-weight:600;padding:3px 9px;border-radius:999px;z-index:2}
+.badge{position:absolute;top:10px;inset-inline-start:10px;background:rgba(255,253,248,.92);color:var(--ink);font-size:11.5px;font-weight:600;padding:3px 9px;border-radius:999px;z-index:2}
 .badge.gold{background:var(--gold-2);color:#1a1408}
 .card .bd{padding:12px 2px 0;display:flex;flex-direction:column;flex:1}
 .card h3{font-size:15px;font-weight:600;margin:0;line-height:1.4}
@@ -196,7 +197,7 @@ input,select,textarea{font:inherit;color:inherit}
 
 /* editorial gift */
 .edit{display:grid;gap:0;background:var(--paper);border:1px solid var(--line);border-radius:var(--r);overflow:hidden}
-.edit .im{aspect-ratio:1/1;background:var(--night)}
+.edit .im{aspect-ratio:1/1;background:var(--sand)}
 .edit .im img{width:100%;height:100%;object-fit:cover}
 .edit .tx{padding:30px 24px}
 .edit h2{font-size:clamp(26px,6vw,40px);font-weight:600;margin:0 0 10px;line-height:1.2}
@@ -258,7 +259,7 @@ input,select,textarea{font:inherit;color:inherit}
 .foot a:hover{color:var(--on-night)}
 .pays{display:flex;gap:6px;flex-wrap:wrap;margin-top:12px}
 .pays span{border:1px solid var(--night-line);border-radius:4px;padding:3px 9px;font-size:12px}
-.copy{border-top:1px solid var(--night-line);margin-top:34px;padding-top:18px;font-size:12.5px;display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px}
+.legal{border-top:1px solid var(--night-line);margin-top:34px;padding-top:18px;font-size:12.5px;display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px}
 @media(min-width:900px){.foot-g{grid-template-columns:1.4fr 1fr 1fr 1fr}.foot{padding-bottom:50px}}
 
 /* floating */
@@ -292,7 +293,7 @@ input,select,textarea{font:inherit;color:inherit}
 
 /* detail */
 .pd{display:grid;gap:0}.pd>*{min-width:0}
-.pd .gal{background:var(--night);aspect-ratio:1/1}
+.pd .gal{background:var(--sand);aspect-ratio:1/1}
 .pd .gal img{width:100%;height:100%;object-fit:cover}
 .pd .info{padding:22px 18px 30px}
 .pd .tagl{font-size:12px;letter-spacing:.1em;color:var(--gold)}
@@ -325,7 +326,7 @@ input,select,textarea{font:inherit;color:inherit}
 
 /* cart */
 .ci{display:flex;gap:12px;padding:14px 0;border-bottom:1px solid var(--line)}
-.ci img{width:76px;height:76px;object-fit:cover;border-radius:4px;flex:none;background:var(--night)}
+.ci img{width:76px;height:76px;object-fit:cover;border-radius:4px;flex:none;background:var(--sand)}
 .ci .n{flex:1;min-width:0;font-size:14px;line-height:1.45}
 .ci .n b{display:block;font-weight:600}
 .ci .n small{display:block;color:var(--muted);font-size:12.5px}
@@ -441,7 +442,7 @@ input,select,textarea{font:inherit;color:inherit}
   <section class="sec" aria-labelledby="giftH">
     <div class="wrap">
       <div class="edit rv">
-        <div class="im"><img src="assets/p/pbox.webp" alt="بوكس عطور عبق الخليج" loading="lazy" width="900" height="900"></div>
+        <div class="im"><img src="assets/p/gift.webp" alt="بوكس عطور عبق الخليج مغلّف كهدية" loading="lazy" width="1200" height="1200"></div>
         <div class="tx">
           <span class="kicker">فن الإهداء</span>
           <h2 id="giftH">هدية تليق بمن تحب</h2>
@@ -509,7 +510,7 @@ input,select,textarea{font:inherit;color:inherit}
       <div><h4>سيلفرين</h4><ul><li><a href="#story">عن سيلفرين</a></li><li><a href="#faqH">الأسئلة المتكررة</a></li></ul></div>
       <div><h4>تواصل معنا</h4><ul><li><a href="https://wa.me/971508760798" target="_blank" rel="noopener" dir="ltr">+971 50 876 0798</a></li><li><a href="https://instagram.com/silverin.perfumes.uae" target="_blank" rel="noopener" dir="ltr">@silverin.perfumes.uae</a></li></ul></div>
     </div>
-    <div class="copy"><span>© 2026 سيلفرين للعطور • فرع الإمارات</span><span class="latin" style="letter-spacing:.3em">SILVERIN</span></div>
+    <div class="legal"><span>© 2026 سيلفرين للعطور • فرع الإمارات</span><span class="latin" style="letter-spacing:.3em">SILVERIN</span></div>
   </div>
 </footer>
 
@@ -582,10 +583,10 @@ const EMIRATES = ["دبي","أبوظبي","الشارقة","عجمان","رأس 
 const REVIEWS = [];
 
 const HERO = [
- {b:"b-boxes",eyebrow:"عرض البوكسين",title:"كوليكشن عبق الخليج",text:"بوكس العطور + بوكس البخور… هدية متكاملة في تغليف فاخر."},
- {p:"oud-dahn",eyebrow:"الأكثر فخامة",title:"عود دهن العود المعتّق",text:"رائحة عود خام أصيلة وثبات يدوم أكثر من يوم."},
- {p:"choc",eyebrow:"تركيبة حصرية",title:"دخون الشوكليت الفاخر",text:"شوكليت دافئ مع الفانيلا ولمسات المسك… ما تلقاه إلا عندنا."},
- {p:"spray",eyebrow:"عبق لكل زاوية",title:"مرشات عبق الخليج",text:"Blossom • Signature • Midnight Oud — أي 3 مرشات بـ 150 درهم بدل 210."}
+ {b:"b-boxes",img:"h_col",eyebrow:"عرض البوكسين",title:"كوليكشن عبق الخليج",text:"بوكس العطور + بوكس البخور… هدية متكاملة في تغليف فاخر."},
+ {p:"oud-dahn",img:"h_oud",eyebrow:"الأكثر فخامة",title:"عود دهن العود المعتّق",text:"رائحة عود خام أصيلة وثبات يدوم أكثر من يوم."},
+ {p:"choc",img:"choc",eyebrow:"تركيبة حصرية",title:"دخون الشوكليت الفاخر",text:"شوكليت دافئ مع الفانيلا ولمسات المسك… ما تلقاه إلا عندنا."},
+ {p:"spray",img:"h_spray",eyebrow:"عبق لكل زاوية",title:"مرشات عبق الخليج",text:"Blossom • Signature • Midnight Oud — أي 3 مرشات بـ 150 درهم بدل 210."}
 ];
 
 const USE = {
@@ -684,19 +685,18 @@ function priceHTML(p){ return p.sizes?`<small>من</small> ${p.price} <small>د�
 function cardHTML(p){
   const inC=cart.some(l=>l.id===p.id);
   const opt=p.variants||p.sizes;
-  return `<article class="card"><a class="ph" href="#p/${p.id}" aria-label="${esc(p.name)}"><span class="badge ${p.tag.includes("3")?"gold":""}">${esc(p.tag)}</span><img src="${src(p.img)}" alt="${esc(p.name)}" loading="lazy" width="900" height="900"></a>
+  return `<article class="card"><a class="ph" href="#p/${p.id}" aria-label="${esc(p.name)}"><span class="badge ${p.tag.includes("3")?"gold":""}">${esc(p.tag)}</span><img src="${src(p.img)}" alt="${esc(p.name)}" loading="lazy" width="1200" height="1200"></a>
    <div class="bd"><h3><a href="#p/${p.id}">${esc(p.name)}</a></h3><div class="sp">${esc(p.sp)}</div><div class="pr">${priceHTML(p)}</div>
    <button class="btn ${inC?"in":"btn-dark"}" data-quick="${p.id}">${opt?"اختر":(inC?"في السلة ✓ أضف المزيد":"أضف إلى السلة")}</button></div></article>`;
 }
 function renderHero(){
   $("#hero").innerHTML=HERO.map((h,i)=>{
     const o=h.b?B(h.b):P(h.p);
-    const media=h.b?`<div class="media duo">${o.items.map(id=>`<img src="${src(P(id).img)}" alt="${esc(P(id).name)}" ${i?'loading="lazy"':''} width="900" height="900">`).join("")}</div>`
-                   :`<div class="media"><img src="${src(o.img)}" alt="${esc(o.name)}" ${i?'loading="lazy"':'fetchpriority="high"'} width="900" height="900"></div>`;
+    const media=`<div class="media"><img src="${src(h.img)}" alt="${esc(o.name)}" ${i?'loading="lazy"':'fetchpriority="high"'} width="1600" height="1280"></div>`;
     const pr=h.b?`<div class="hprice"><b>${o.price}<small>درهم</small></b><s>${sum(o.items)}</s><span class="save">وفّر ${sum(o.items)-o.price}</span></div>`
                :(o.id==="spray"?`<div class="hprice"><b>150<small>درهم</small></b><s>210</s><span class="save">أي 3 مرشات</span></div>`:`<div class="hprice"><b>${o.price}<small>درهم</small></b></div>`);
-    const cta=h.b?`<button class="btn btn-gold" data-bundle="${o.id}">أضف العرض للسلة</button><button class="btn btn-ghost-l" data-bopen="${o.id}">التفاصيل</button>`
-                 :`<a class="btn btn-gold" href="#p/${o.id}">${o.variants?"اختر الريحة":"اطلب الآن"}</a><button class="btn btn-ghost-l" data-goto="${o.cat}">تسوّق المجموعة</button>`;
+    const cta=h.b?`<button class="btn btn-dark" data-bundle="${o.id}">أضف العرض للسلة</button><button class="btn btn-line" data-bopen="${o.id}">التفاصيل</button>`
+                 :`<a class="btn btn-dark" href="#p/${o.id}">${o.variants?"اختر الريحة":"اطلب الآن"}</a><button class="btn btn-line" data-goto="${o.cat}">تسوّق المجموعة</button>`;
     const H=i===0?"h1":"h2";
     return `<div class="slide ${i===0?"on":""}" aria-hidden="${i!==0}">${media}<div class="copy"><span class="eyebrow">${h.eyebrow}</span><${H}>${h.title}</${H}><p>${h.text}</p>${pr}<div class="cta">${cta}</div></div></div>`;
   }).join("");
@@ -717,7 +717,7 @@ function heroGo(i){
 })();
 
 function renderCats(){
-  $("#cats").innerHTML=CATS.filter(c=>c.img).map(c=>`<button class="cat" data-goto="${c.id}"><img src="${src(c.img)}" alt="" loading="lazy" width="900" height="900"><span class="lbl"><b>${c.name}</b><span>${c.sub}</span></span></button>`).join("");
+  $("#cats").innerHTML=CATS.filter(c=>c.img).map(c=>`<button class="cat" data-goto="${c.id}"><img src="${src(c.img)}" alt="" loading="lazy" width="1200" height="1200"><span class="lbl"><b>${c.name}</b><span>${c.sub}</span></span></button>`).join("");
   $("#tabs").innerHTML=CATS.map(c=>`<button class="tab" data-cat="${c.id}" aria-pressed="${c.id===cat}">${c.name}</button>`).join("");
 }
 function renderGrid(){
@@ -731,7 +731,7 @@ function renderGrid(){
 }
 function renderRail(){
   $("#rail").innerHTML=BUNDLES.map(b=>{const was=sum(b.items);return `<article class="offer">
-   <button class="duo" data-bopen="${b.id}" aria-label="${esc(b.name)}">${b.items.map(id=>`<img src="${src(P(id).img)}" alt="" loading="lazy" width="900" height="900">`).join("")}<span class="plus">+</span></button>
+   <button class="duo" data-bopen="${b.id}" aria-label="${esc(b.name)}">${b.items.map(id=>`<img src="${src(P(id).img)}" alt="" loading="lazy" width="1200" height="1200">`).join("")}<span class="plus">+</span></button>
    <div class="bd"><span class="saveb">وفّر ${was-b.price} درهم</span><h3>${b.name}</h3><div class="inc">${b.items.map(i=>P(i).name).join(" + ")}</div>
    <div class="row"><div class="amt">${b.price}<small> درهم</small><s>${was}</s></div><button class="btn btn-light btn-sm" data-bundle="${b.id}">أضف العرض</button></div></div></article>`}).join("");
 }
@@ -764,7 +764,7 @@ function openDetail(id){
   if(p.sizes) opts=`<p class="opt-h">اختر الوزن</p><div class="opts">${p.sizes.map(z=>`<button class="chip" data-sel="${z.k}" aria-pressed="${sel[id]===z.k}">${z.k} • ${z.p} درهم</button>`).join("")}</div>`;
   const also=PRODUCTS.filter(x=>x.id!==id&&(x.cat===p.cat||x.cat==="gifts")).slice(0,4);
   $("#dTitle").textContent=p.name;
-  $("#dBody").innerHTML=`<div class="pd"><div class="gal"><img src="${src(p.img)}" alt="${esc(p.name)}" width="900" height="900"></div>
+  $("#dBody").innerHTML=`<div class="pd"><div class="gal"><img src="${src(p.img)}" alt="${esc(p.name)}" width="1200" height="1200"></div>
    <div class="info"><span class="tagl">${esc(p.tag)}</span><h2>${esc(p.name)}</h2>
    <div class="price"><span id="dPrice"></span>${p.id==="spray"?`<span class="saveb" style="color:var(--gold);border-color:var(--gold-2)">أي 3 بـ 150</span>`:""}</div>
    <p class="ds">${esc(p.ds)}</p>${opts}
