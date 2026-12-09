@@ -88,8 +88,8 @@ input,select,textarea{font:inherit;color:inherit}
 /* ---------- hero ---------- */
 .hero{background:var(--stage);color:var(--ink);position:relative;overflow:hidden}
 .hero-track{display:grid}
-.slide{grid-area:1/1;opacity:0;visibility:hidden;transition:opacity .8s,visibility .8s;display:grid}
-.slide.on{opacity:1;visibility:visible}
+.slide{grid-area:1/1;opacity:0;visibility:hidden;transition:opacity .3s ease,visibility 0s linear .3s;display:grid}
+.slide.on{opacity:1;visibility:visible;transition:opacity .6s ease .28s,visibility 0s}
 .slide .media{position:relative;aspect-ratio:5/4;overflow:hidden}
 .slide .media img{width:100%;height:100%;object-fit:cover;transform:scale(1.06);transition:transform 6s ease-out}
 .slide.on .media img{transform:scale(1)}
@@ -263,7 +263,7 @@ input,select,textarea{font:inherit;color:inherit}
 @media(min-width:900px){.foot-g{grid-template-columns:1.4fr 1fr 1fr 1fr}.foot{padding-bottom:50px}}
 
 /* floating */
-.wa{position:fixed;inset-inline-start:16px;bottom:calc(18px + var(--safe-b));z-index:45;width:54px;height:54px;border-radius:50%;background:#25d366;display:grid;place-items:center;box-shadow:0 8px 24px rgba(0,0,0,.25);transition:bottom .3s}
+.wa{position:fixed;inset-inline-end:14px;bottom:calc(18px + var(--safe-b));z-index:45;width:50px;height:50px;border-radius:50%;background:#25d366;display:grid;place-items:center;box-shadow:0 8px 24px rgba(0,0,0,.25);transition:bottom .3s}
 .wa svg{width:28px;height:28px;fill:#fff}
 .wa.up{bottom:calc(88px + var(--safe-b))}
 .dock{position:fixed;inset-inline:0;bottom:0;z-index:44;background:var(--paper);border-top:1px solid var(--line);padding:10px 16px calc(10px + var(--safe-b));transform:translateY(110%);transition:transform .3s;box-shadow:0 -8px 30px rgba(0,0,0,.06)}
@@ -437,6 +437,9 @@ input,select,textarea{font:inherit;color:inherit}
 .codebox input{flex:1;height:42px;border:1px solid var(--line-2);background:var(--paper);border-radius:var(--r);padding:0 12px;font-size:15px;text-transform:uppercase}
 .codemsg{font-size:13px;color:var(--gold);margin:4px 0 0}
 
+.vdesc{background:var(--paper);border:1px solid var(--line);border-radius:var(--r);padding:12px 14px;margin:-6px 0 18px;font-size:14px;line-height:1.7}
+.vdesc b{display:block;font-size:15px;margin-bottom:2px}
+.vdesc span{color:var(--ink-2)}
 /* reveal */
 .rv{opacity:0;transform:translateY(18px);transition:opacity .8s,transform .8s}
 .rv.in{opacity:1;transform:none}
@@ -645,38 +648,38 @@ const CATS = [
 ];
 
 const PRODUCTS = [
- {id:"oud-dahn",cat:"oud",img:"dahn",gallery:["dahn","h_oud"],tag:"الأكثر مبيعاً",hot:true,name:"عود دهن العود المعتّق",
+ {id:"oud-dahn",cat:"oud",img:"dahn",gallery:["dahn","dahn_2","h_oud"],tag:"الأكثر مبيعاً",hot:true,name:"عود دهن العود المعتّق",
   ds:"ريحة عود خام أصيلة… وثبات يدوم أكثر من يوم.",sp:"80 جرام • حوالي 7 تولة",price:150,type:"burn",
   story:"هذا العود اللي يخلّي الضيف يسأل قبل لا يقوم: «وش هالريحة؟». عود منقوع بدهن العود ومعتّق على مهل، دخانه كثيف وريحته خنينة تعبّي المجلس من أول جمرة، وتعلق في الملابس والشعر لين ثاني يوم. وعشان كذا هو الأكثر طلباً عند عملاء سيلفرين.",
   hl:["ثبات يدوم أكثر من يوم","فوحان قوي يعبّي المجلس","منقوع بدهن العود ومعتّق"]},
- {id:"oud-sheikh",cat:"oud",img:"sheikh",tag:"فرنسي وعربي",name:"عود الشيخ عبدالله",
+ {id:"oud-sheikh",cat:"oud",img:"sheikh",gallery:["sheikh","sheikh_2"],tag:"فرنسي وعربي",name:"عود الشيخ عبدالله",
   ds:"خلطة تجمع فخامة الزيوت الفرنسية وأصالة العربية.",sp:"80 جرام • حوالي 7 تولة",price:150,type:"burn",
   story:"لمن يبي الفخامة بتوازن. عود الشيخ عبدالله يجمع نعومة الزيوت الفرنسية مع عمق الزيوت العربية، فتطلع ريحة راقية وهادية تناسب المجالس الرسمية والمناسبات… ريحة تبيّن ذوقك من أول ما تدخل.",
   hl:["مزيج فرنسي وعربي متوازن","مثالي للمجالس والمناسبات","ريحة راقية وغير مزعجة"]},
- {id:"oud-arab",cat:"oud",img:"arab",tag:"جديد",isNew:true,name:"العود العربي المعتّق",
+ {id:"oud-arab",cat:"oud",img:"arab",gallery:["arab","arab_2"],tag:"جديد",isNew:true,name:"العود العربي المعتّق",
   ds:"عود معتّق بالزيوت العربية… ريحة دافية وعميقة على طريقة الأوّلين.",sp:"80 جرام • حوالي 7 تولة",price:130,type:"burn",
   story:"للي يحب العود على أصوله. العود العربي المعتّق مشبّع بزيوت عربية ثقيلة تعطيك ريحة دافية وعميقة، تذكّرك بمجالس الأوّلين وبخور العيد. خيار ممتاز للاستخدام اليومي بسعر يناسبك.",
   hl:["زيوت عربية أصيلة","ريحة دافية وعميقة","مناسب للاستخدام اليومي"]},
- {id:"oud-fr",cat:"oud",img:"fr",tag:"معتّق لمدة سنة",name:"العود الفرنسي المعتّق",
+ {id:"oud-fr",cat:"oud",img:"fr",gallery:["fr","fr_2"],tag:"معتّق لمدة سنة",name:"العود الفرنسي المعتّق",
   ds:"عود بخلطة زيوت فرنسية فاخرة معتّقة لمدة سنة.",sp:"80 جرام • حوالي 7 تولة",price:140,type:"burn",
   story:"لعشّاق الريحة العصرية. خلطة زيوت فرنسية فاخرة تعتّقت مع العود لمدة سنة كاملة، فطلعت ريحة ناعمة وفوّاحة فيها لمسة حلاوة… تناسب الرجال والنساء.",
   hl:["معتّق لمدة سنة","زيوت فرنسية فاخرة","ريحة ناعمة وفوّاحة"]},
- {id:"choc",cat:"dukhoon",img:"choc",tag:"تركيبة حصرية",name:"دخون الشوكليت الفاخر",
+ {id:"choc",cat:"dukhoon",img:"choc",gallery:["choc","choc_2"],tag:"تركيبة حصرية",name:"دخون الشوكليت الفاخر",
   ds:"Velvet Chocolate: شوكليت دافئ مع الفانيلا ولمسات المسك الناعمة.",sp:"100 جرام • 30 قطعة",price:130,type:"burn",
   story:"دخون ما بتلقاه إلا عند سيلفرين. Velvet Chocolate تركيبة حصرية تجمع دفء الشوكليت مع الفانيلا ولمسة مسك ناعمة… ريحة حلوة وخنينة تحسّها أول ما تدخل البيت، وتعلق في الملابس والمفارش.",
   hl:["تركيبة حصرية من سيلفرين","ريحة حلوة وخنينة","30 قطعة في العلبة"]},
- {id:"ghazal",cat:"dukhoon",img:"ghz",tag:"نفحات فرنسية",name:"دخون غزال الفرنسي",
+ {id:"ghazal",cat:"dukhoon",img:"ghz",gallery:["ghz","ghz_2"],tag:"نفحات فرنسية",name:"دخون غزال الفرنسي",
   ds:"رائحة فرنسية حلوة بلمسات مسكية ناعمة.",sp:"100 جرام",price:120,type:"burn",
   story:"خفيف على النفس وفوّاح. دخون غزال بنفحات فرنسية حلوة ولمسة مسك ناعمة، يناسب الاستقبال اليومي والجلسات النسائية، ويخلّي ريحة البيت نظيفة وأنيقة.",
   hl:["نفحات فرنسية حلوة","لمسة مسك ناعمة","مثالي للاستخدام اليومي"]},
- {id:"luban",cat:"dukhoon",img:"lub",tag:"درجة أولى",name:"اللبان الحوجري الظفاري",
+ {id:"luban",cat:"dukhoon",img:"lub",gallery:["lub","lub_2"],tag:"درجة أولى",name:"اللبان الحوجري الظفاري",
   ds:"لبان حوجري ظفاري، فرز يدوي وحبات كبيرة صافية.",sp:"نص كيلو أو كيلو",price:150,sizes:[{k:"نص كيلو",p:150},{k:"كيلو",p:280}],type:"burn",
   story:"من أرض ظفار… أجود أنواع اللبان. حبات حوجري كبيرة وصافية مفروزة باليد، ريحتها نظيفة ومنعشة، تبخّر فيها البيت كل يوم وتحس بالفرق من أول مرة.",
   hl:["حوجري ظفاري درجة أولى","فرز يدوي وحبات كبيرة","نص كيلو أو كيلو"]},
- {id:"diwan",cat:"gifts",img:"diwan",gallery:["diwan","diwan_open","diwan_dxb","diwan_cafe"],tag:"جديد",isNew:true,freeShip:true,name:"بوكس ديوان الخليج",
+ {id:"diwan",cat:"gifts",img:"diwan",gallery:["diwan","diwan_bottles","diwan_open","o_diwan"],tag:"جديد",isNew:true,freeShip:true,name:"بوكس ديوان الخليج",
   ds:"3 مسك فاخر + 3 دهن عود في بوكس واحد.",sp:"6 عبوات زيوت عطرية • Musk & Oud",price:150,type:"oil",
   story:"ستّ روائح في بوكس واحد… ثلاثة أنواع مسك فاخر وثلاثة أنواع دهن عود، تختار منها لكل مزاج ولكل مناسبة. بوكس ديوان الخليج بتصميم خريطة الخليج والأبراج، هدية فخمة توصلك مجاناً لين باب البيت.",
-  hl:["3 مسك فاخر + 3 دهن عود","التوصيل مجاني","عرض: 2 بوكس بـ 250 درهم"]},
+  hl:["3 مسك فاخر + 3 دهن عود (6 تولات)","التوصيل مجاني","عرض: 2 بوكس بـ 250 درهم"]},
  {id:"box-perf",cat:"gifts",img:"pbox",gallery:["pbox","gift","h_col"],tag:"VIP Collection",name:"بوكس عطور عبق الخليج",
   ds:"3 عطور Extrait de Parfum داخل بوكس راقٍ: Midnight Oud • Signature • Blossom.",sp:"3 عطور Extrait de Parfum",price:200,type:"perfume",
   story:"هدية تختصر عليك الحيرة. ثلاث عطور Extrait de Parfum بتركيز عالي: Midnight Oud للفخامة، Signature للحضور اليومي، وBlossom للنعومة… في بوكس أنيق جاهز للإهداء.",
@@ -685,7 +688,10 @@ const PRODUCTS = [
   ds:"3 أنواع بخور مميزة: عود الشموخ • عود ريسوت • عود الديوان.",sp:"3 علب بخور",price:200,type:"burn",
   story:"ثلاث أنواع بخور مختارة بعناية: عود الشموخ، عود ريسوت، وعود الديوان… كل واحد بطابعه، في بوكس فخم يليق بمجلسك أو بهدية تفرّح.",
   hl:["3 أنواع بخور مميزة","علب فاخرة بتصميم خليجي","مثالي للإهداء"]},
- {id:"spray",cat:"home",img:"spray",gallery:["spray","h_spray"],tag:"أي 3 بـ 150",name:"مرشات عبق الخليج",
+ {id:"spray",cat:"home",img:"spray",gallery:["spray","sp_blossom","sp_signature","sp_midnight","h_spray"],
+  vinfo:{"Blossom":{img:"sp_blossom",d:"زهرية ناعمة… نفحات ورد وأزهار بيضاء مع لمسة فانيلا دافئة. ريحة رايقة ونظيفة تناسب غرف النوم والمفارش."},
+         "Signature":{img:"sp_signature",d:"أنيقة وخشبية… لمسة توابل منعشة مع دفء الأخشاب. ريحة راقية تناسب المجالس والاستقبال."},
+         "Midnight Oud":{img:"sp_midnight",d:"فخامة العود… عود عميق مع لمسة زعفران دافية. ريحة ثقيلة وفخمة للي يحب العود في كل زاوية."}},tag:"أي 3 بـ 150",name:"مرشات عبق الخليج",
   ds:"معطّر جو ومفارش فاخر… رشّة وحدة تغيّر جو المكان.",sp:"300 مل • اختر الريحة",price:70,variants:["Blossom","Signature","Midnight Oud"],type:"spray",
   story:"رشّة وحدة وتتغيّر ريحة المكان. معطّر جو ومفارش بثلاث روائح فاخرة: Blossom الناعمة، Signature الأنيقة، وMidnight Oud العميقة… للمفارش والستاير والمجالس. واختار أي 3 بـ 150 درهم.",
   hl:["300 مل","للمفارش والستاير والمجالس","أي 3 مرشات بـ 150 درهم"]}
@@ -693,11 +699,11 @@ const PRODUCTS = [
 
 /* العروض الثنائية: تتحسب تلقائياً لو المنتجين في السلة */
 const BUNDLES = [
- {id:"b-boxes",name:"كوليكشن عبق الخليج",items:["box-perf","box-inc"],price:350,img:"h_col",featured:true,note:"العطور والبخور… هدية متكاملة"},
- {id:"b-diwan",name:"ديوان الخليج + عود دهن العود",items:["diwan","oud-dahn"],price:250,img:"o_diwan",featured:true,free:true,note:"المسك ودهن العود مع الأكثر مبيعاً… وتوصيل مجاني"},
- {id:"b-oud",name:"عرض العود الفاخر",items:["oud-dahn","oud-sheikh"],price:250},
- {id:"b-frghz",name:"العود الفرنسي ودخون غزال",items:["oud-fr","ghazal"],price:200},
- {id:"b-chocghz",name:"عرض الدخون",items:["choc","ghazal"],price:200}
+ {id:"b-boxes",name:"كوليكشن عبق الخليج",items:["box-perf","box-inc"],price:350,img:"h_col",gallery:["h_col","pbox","bbox","gift"],featured:true,note:"العطور والبخور… هدية متكاملة"},
+ {id:"b-diwan",name:"ديوان الخليج + عود دهن العود",items:["diwan","oud-dahn"],price:250,img:"o_diwan",gallery:["o_diwan","diwan_bottles","diwan","dahn","dahn_2"],featured:true,free:true,note:"المسك ودهن العود مع الأكثر مبيعاً… وتوصيل مجاني"},
+ {id:"b-oud",name:"عرض العود الفاخر",items:["oud-dahn","oud-sheikh"],price:250,gallery:["dahn","sheikh","sheikh_2","dahn_2"]},
+ {id:"b-frghz",name:"العود الفرنسي ودخون غزال",items:["oud-fr","ghazal"],price:200,gallery:["fr","ghz","fr_2","ghz_2"]},
+ {id:"b-chocghz",name:"عرض الدخون",items:["choc","ghazal"],price:200,gallery:["choc_2","ghz_2","ghz"]}
 ];
 /* عروض الكمية */
 const SETS = [
@@ -726,7 +732,7 @@ const VIDDIR = "assets/v/";
 const canVideo = !matchMedia("(prefers-reduced-motion: reduce)").matches && !(navigator.connection&&navigator.connection.saveData);
 function mediaHTML(img,alt,lazy,w,h){
   const v=VIDEOS[img];
-  if(v&&canVideo) return `<video src="${VIDDIR+v}.mp4?v=${IMGV}" poster="${VIDDIR+v}.webp?v=${IMGV}" ${lazy?"":"autoplay"} muted loop playsinline preload="${lazy?"none":"auto"}" aria-label="${esc(alt)}"></video>`;
+  if(v&&canVideo) return `<video src="${VIDDIR+v}.mp4?v=${IMGV}" poster="${VIDDIR+v}.webp?v=${IMGV}" ${lazy?"":"autoplay"} muted playsinline preload="${lazy?"none":"auto"}" aria-label="${esc(alt)}"></video>`;
   return `<img src="${src(img)}" alt="${esc(alt)}" ${lazy?'loading="lazy"':'fetchpriority="high"'} width="${w}" height="${h}">`;
 }
 const MARQ=["عود معتّق","توصيل مجاني فوق 300 درهم","دخون بتركيبات حصرية","لبان ظفاري درجة أولى","جديد: بوكس ديوان الخليج","صناعة عُمانية"];
@@ -744,7 +750,7 @@ const $$ = s=>[...document.querySelectorAll(s)];
 const P = id=>PRODUCTS.find(p=>p.id===id);
 const B = id=>BUNDLES.find(b=>b.id===id);
 const item = l=> l.bundle ? B(l.id) : P(l.id);
-const IMGV = "5";
+const IMGV = "6";
 const src = img=>IMGDIR+img+".webp?v="+IMGV;
 const imgOf = o=> o.items ? (o.img||P(o.items[0]).img) : o.img;
 const fmt = n=>(Math.round(n*100)/100).toLocaleString("en-US")+" درهم";
@@ -865,7 +871,7 @@ function renderHero(){
   $("#dots").innerHTML=HERO.map((_,i)=>`<button class="dot" data-slide="${i}" aria-label="الشريحة ${i+1}"><i></i></button>`).join("");
   heroGo(0);
 }
-let hi=0,hT=null;const HDUR=5500;
+let hi=0,hT=null;const HDUR=6500;
 function heroGo(i){
   hi=(i+HERO.length)%HERO.length;
   $$("#hero .slide").forEach((s,k)=>{s.classList.toggle("on",k===hi);s.setAttribute("aria-hidden",k!==hi);
@@ -929,18 +935,29 @@ function renderFinder(){
     return `<div class="fr"><img src="${src(p.img)}" alt=""><div class="t"><b>${p.name}</b><span>${p.sizes?"من ":""}${p.price} درهم</span></div><button class="btn btn-dark btn-sm" data-quick="${p.id}">${p.variants||p.sizes?"اختر":"أضف"}</button></div>`;}).join("");
 }
 
+/* ========= معرض الصور ========= */
+function galHTML(g,alt){ return `<div class="gal"><div class="track" id="gTrack">${g.map((im,k)=>mediaHTML(im,alt,k>0,1200,1200)).join("")}</div>${g.length>1?`<div class="gdots" id="gDots">${g.map((_,k)=>`<i class="${k?"":"on"}"></i>`).join("")}</div>`:""}</div>`; }
+function galInit(){
+  const tr=$("#gTrack"); if(!tr) return;
+  let cur=-1;
+  const gplay=k=>{ if(k===cur) return; cur=k; [...tr.children].forEach((el,j)=>{ if(el.tagName==="VIDEO"){ if(j===k){ try{el.currentTime=0;}catch(e){} const pr=el.play(); if(pr&&pr.catch) pr.catch(()=>{}); } else el.pause(); } }); };
+  gplay(0);
+  if($("#gDots")) tr.addEventListener("scroll",()=>{ const k=Math.round(Math.abs(tr.scrollLeft)/tr.clientWidth); $$("#gDots i").forEach((d,j)=>d.classList.toggle("on",j===k)); gplay(k); },{passive:true});
+}
+function galGo(img){ const tr=$("#gTrack"); if(!tr) return; const g=[...tr.children]; const i=(curP&&curP.gallery||[]).indexOf(img); if(i<0) return; tr.scrollTo({left:(getComputedStyle(tr).direction==="rtl"?-1:1)*i*tr.clientWidth,behavior:"smooth"}); }
+
 /* ========= صفحة المنتج ========= */
 let curP=null,dQty=1;
 function openDetail(id){
   const p=P(id); if(!p) return; curP=p; dQty=1;
   const b=BUNDLES.find(x=>x.items.includes(id)); const partner=b&&P(b.items.find(i=>i!==id));
   let opts="";
-  if(p.variants) opts=`<p class="opt-h">اختر الريحة</p><div class="opts">${p.variants.map(v=>`<button class="chip" data-sel="${v}" aria-pressed="${sel[id]===v}" dir="ltr">${v}</button>`).join("")}</div>`;
+  if(p.variants) opts=`<p class="opt-h">اختر الريحة</p><div class="opts">${p.variants.map(v=>`<button class="chip" data-sel="${v}" aria-pressed="${sel[id]===v}" dir="ltr">${v}</button>`).join("")}</div>${p.vinfo?`<div class="vdesc" id="vDesc"><b dir="ltr">${sel[id]}</b><span>${p.vinfo[sel[id]].d}</span></div>`:""}`;
   if(p.sizes) opts=`<p class="opt-h">اختر الوزن</p><div class="opts">${p.sizes.map(z=>`<button class="chip" data-sel="${z.k}" aria-pressed="${sel[id]===z.k}">${z.k} • ${z.p} درهم</button>`).join("")}</div>`;
   const also=[...PRODUCTS.filter(x=>x.id!==id&&x.cat===p.cat),...PRODUCTS.filter(x=>x.id!==id&&x.cat!==p.cat&&(x.hot||x.isNew))].slice(0,4);
   $("#dTitle").textContent=p.name;
   const g=p.gallery||[p.img];
-  $("#dBody").innerHTML=`<div class="pd"><div class="gal"><div class="track" id="gTrack">${g.map((im,k)=>mediaHTML(im,p.name,k>0,1200,1200)).join("")}</div>${g.length>1?`<div class="gdots" id="gDots">${g.map((_,k)=>`<i class="${k?"":"on"}"></i>`).join("")}</div>`:""}</div>
+  $("#dBody").innerHTML=`<div class="pd">${galHTML(g,p.name)}
    <div class="info"><span class="tagl">${esc(p.tag)}</span><h2>${esc(p.name)}</h2>
    <div class="price"><span id="dPrice"></span>${p.id==="spray"?`<span class="saveb" style="color:var(--gold);border-color:var(--gold-2)">أي 3 بـ 150</span>`:""}</div>
    <p class="ds">${esc(p.ds)}</p>
@@ -957,9 +974,7 @@ function openDetail(id){
    </div></div>
    <div class="also"><h4>قد يعجبك أيضاً</h4><div class="grid">${also.map(cardHTML).join("")}</div></div>
    <div class="sbuy" id="sBuy"><b id="sPr"></b><button class="btn btn-dark" id="sAdd">أضف إلى السلة</button></div>`;
-  const tr=$("#gTrack"); const gplay=k=>{ [...tr.children].forEach((el,j)=>{ if(el.tagName==="VIDEO"){ if(j===k){const pr=el.play(); if(pr&&pr.catch) pr.catch(()=>{});} else el.pause(); } }); };
-  gplay(0);
-  if(tr&&$("#gDots")) tr.addEventListener("scroll",()=>{const k=Math.round(Math.abs(tr.scrollLeft)/tr.clientWidth); $$("#gDots i").forEach((d,j)=>d.classList.toggle("on",j===k)); gplay(k);},{passive:true});
+  galInit();
   const det=$("#detail"); det.onscroll=()=>{ const s=$("#sBuy"), a=$("#dAdd"); if(s&&a) s.classList.toggle("on", a.getBoundingClientRect().bottom<70); };
   updD(); openSheet("#detail");
 }
@@ -967,7 +982,7 @@ function updD(){ if(!curP) return; $("#dq").textContent=dQty; const u=unitOf(cur
 function openBundle(b){
   curP=null; const was=sum(b.items);
   $("#dTitle").textContent=b.name;
-  $("#dBody").innerHTML=`<div class="pd">${b.img?`<div class="gal"><img src="${src(b.img)}" alt="${esc(b.name)}" style="width:100%;height:100%;object-fit:cover"></div>`:`<div class="gal" style="display:grid;grid-template-columns:1fr 1fr">${b.items.map(id=>`<img src="${src(P(id).img)}" alt="${esc(P(id).name)}">`).join("")}</div>`}
+  $("#dBody").innerHTML=`<div class="pd">${galHTML(b.gallery||b.items.map(id=>P(id).img),b.name)}
    <div class="info"><span class="tagl">${b.free?"عرض خاص • توصيل مجاني":"عرض الثنائيات"}</span><h2>${b.name}</h2>${b.note?`<p class="ds">${b.note}</p>`:""}
    <div class="price">${b.price} <small>درهم</small><s style="font-size:16px;color:var(--muted);font-weight:400">${was}</s><span class="saveb" style="color:var(--gold);border-color:var(--gold-2)">وفّر ${was-b.price}</span></div>
    <div class="specs">${b.items.map(id=>`<div><span>${P(id).name}</span><b>${P(id).price} درهم</b></div>`).join("")}</div>
@@ -975,7 +990,7 @@ function openBundle(b){
    <div class="notes" style="margin-top:16px"><div><svg viewBox="0 0 24 24"><path d="M3 7h11v9H3zM14 10h4l3 3v3h-7z"/></svg>${b.free?"توصيل سريع ومجاني":"توصيل سريع لجميع الإمارات"}</div><div><svg viewBox="0 0 24 24"><rect x="3" y="6" width="18" height="12" rx="2"/><circle cx="12" cy="12" r="2.5"/></svg>الدفع عند الاستلام متاح</div></div>
    </div></div>
    <div class="also"><h4>منتجات العرض</h4><div class="grid">${b.items.map(id=>cardHTML(P(id))).join("")}</div></div>`;
-  openSheet("#detail");
+  galInit(); openSheet("#detail");
 }
 
 /* ========= السلة ========= */
@@ -985,7 +1000,8 @@ function renderCart(){
   const hasCoupon=r.hasCoupon;
   $("#cBody").innerHTML=cart.map((l,i)=>{const p=item(l);
      const sub=l.bundle?`<small>${p.items.map(x=>P(x).name).join(" + ")}</small>`:(l.opt?`<small dir="auto">${esc(l.opt)}</small>`:"");
-     return `<div class="ci"><img src="${src(imgOf(p))}" alt=""><div class="n"><b>${p.name}</b>${sub}<small>${fmt(l.unit)}${l.bundle?` <s>${sum(p.items)}</s>`:""}</small></div>
+     const th=(!l.bundle&&p.vinfo&&p.vinfo[l.opt])?p.vinfo[l.opt].img:imgOf(p);
+     return `<div class="ci"><img src="${src(th)}" alt=""><div class="n"><b>${p.name}</b>${sub}<small>${fmt(l.unit)}${l.bundle?` <s>${sum(p.items)}</s>`:""}</small></div>
       <div class="rt"><span class="lp">${fmt(l.unit*l.qty)}</span><div class="qty"><button data-inc="${i}" aria-label="زيادة">+</button><span>${l.qty}</span><button data-dec="${i}" aria-label="إنقاص">−</button></div></div></div>`}).join("")
   + `<div class="prog">${r.freeShip?`<b>🚚 توصيلك مجاني</b>${r.freeByItem?" مع بوكس ديوان الخليج":""}`:`باقي لك <b>${fmt(r.toFree)}</b> وتوصيلك مجاني 🚚`}<div class="rail2"><i style="width:${r.freeShip?100:Math.min(100,Math.round(r.net/FREE_SHIP_MIN*100))}%"></i></div></div>`
   + (r.count===1?`<div class="prog" style="margin-top:6px">أضف <b>منتج ثانٍ</b> وخذ خصم 10% تلقائياً</div>`:"")
@@ -1065,7 +1081,8 @@ document.addEventListener("click",e=>{
   else if(d.bopen){ location.hash="p/"+d.bopen; }
   else if(d.quick){ const p=P(d.quick); if(p.variants||p.sizes) location.hash="p/"+p.id; else { fly(t); add(p.id); } }
   else if(d.bundle){ fly(t); addBundle(B(d.bundle)); if($("#detail").classList.contains("on")) closeAll(); }
-  else if(d.sel){ sel[curP.id]=d.sel; $$("#dBody .opts .chip").forEach(o=>o.setAttribute("aria-pressed",o.dataset.sel===d.sel)); updD(); }
+  else if(d.sel){ sel[curP.id]=d.sel; $$("#dBody .opts .chip").forEach(o=>o.setAttribute("aria-pressed",o.dataset.sel===d.sel)); updD();
+    if(curP.vinfo&&curP.vinfo[d.sel]){ const vi=curP.vinfo[d.sel]; $("#vDesc").innerHTML=`<b dir="ltr">${d.sel}</b><span>${vi.d}</span>`; galGo(vi.img); } }
   else if(d.dq){ dQty=Math.max(1,dQty+(+d.dq)); updD(); }
   else if(t.id==="dAdd"||t.id==="sAdd"){ fly($("#dAdd")); add(curP.id,undefined,dQty); closeAll(); }
   else if(t.id==="dShare"){ shareP(curP); }
