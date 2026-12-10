@@ -5,7 +5,7 @@
    - كل منصة تشتغل لما: on = true + المعرّف موجود. لو أحدهم ناقص المنصة متوقفة تلقائياً.
    - التتبع في المتصفح ما يشتغل إلا بعد موافقة الزائر. */
 export const TRACKING = {
-  META:   { on: true, pixelId: "" },          // Meta Pixel (Instagram/Facebook) — Events Manager → Data sources
+  META:   { on: true, pixelId: "1132786092918220" },          // Meta Pixel (Instagram/Facebook) — Events Manager → Data sources
   SNAP:   { on: true, pixelId: "" },          // Snap Pixel — Snapchat Ads Manager → Events Manager
   TIKTOK: { on: true, pixelId: "" },          // TikTok Pixel code — TikTok Ads Manager → Events
   GA4:    { on: true, measurementId: "" },    // G-XXXXXXX — GA4 Admin → Data streams
