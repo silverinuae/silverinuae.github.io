@@ -16,8 +16,8 @@ export const CONFIG = {
   FREE_SHIP_MIN: 300,         // توصيل مجاني من هذا المبلغ (قيمة المنتجات بأسعار العروض، قبل خصم المنتج الثاني والأكواد)
   DELIVERY_FEE: 25,           // رسوم التوصيل تحت 300 درهم
   FREE_SHIP_IDS: ["diwan"],   // منتجات توصيلها مجاني دائماً
-  AUTO_CODE: "SILVER10",      // خصم تلقائي على المنتج الثاني
-  SECOND_ITEM_PCT: 10,
+  AUTO_CODE: "",              // خصم المنتج الثاني التلقائي متوقف (بقرار الإدارة 2026-12-10) — كان SILVER10
+  SECOND_ITEM_PCT: 0,
   NO_SECOND_IDS: ["spray"],  // منتجات مستثناة من خصم المنتج الثاني (والعروض المجمعة مستثناة تلقائياً)
   /* أدوات التتبع: الإعدادات في ملف واحد مركزي src/tracking.config.js */
   TRACKING,
@@ -31,7 +31,6 @@ export const CONFIG = {
 
 /* أكواد يدوية — لا تتجمع مع الخصم التلقائي ولا مع بعض: النظام يطبّق الأفضل للعميل */
 export const CODES = {
-  WELCOME5: { type: "pct", v: 5,  min: 200, ar: "خصم 5% على طلبك (للطلبات من 200 درهم)", en: "5% off your order (orders from AED 200)" },
   VIP50:    { type: "amt", v: 50, min: 500, ar: "50 درهم خصم للطلبات من 500 درهم",        en: "AED 50 off orders from AED 500" }
 };
 
@@ -214,6 +213,11 @@ export const PRODUCTS = [
 
 /* العروض الثنائية: تتحسب تلقائياً لو المنتجين في السلة */
 export const BUNDLES = [
+  { id: "b-full", slug: "offer-full-abaq-collection", manual: true,
+    items: ["box-perf", "box-inc", "diwan", "spray", "spray", "spray"], opts: ["", "", "", "Blossom", "Signature", "Midnight Oud"],
+    price: 499, img: "full_col", gallery: ["full_col", "pbox", "bbox", "diwan", "spray", "gift"], featured: true, free: true, gift: true,
+    name: { ar: "الكوليكشن الكامل — عبق الخليج", en: "The Complete Abaq Al Khaleej Collection" },
+    note: { ar: "بوكس العطور + بوكس البخور + ديوان الخليج + 3 مرشات… في تغليف هدية وتوصيل مجاني", en: "Perfume box + bakhoor box + Diwan Al Khaleej + 3 home sprays — gift-wrapped, free delivery" } },
   { id: "b-boxes", slug: "offer-abaq-collection", items: ["box-perf", "box-inc"], price: 350, img: "h_col", gallery: ["h_col", "pbox", "bbox", "gift"], featured: true, gift: true,
     name: { ar: "كوليكشن عبق الخليج", en: "Abaq Al Khaleej Collection" },
     note: { ar: "العطور والبخور… هدية متكاملة", en: "Perfumes and bakhoor — a complete gift" } },
@@ -300,8 +304,8 @@ export const FAQ = [
     a: { ar: "توصيل سريع لجميع الإمارات. التوصيل مجاني للطلبات من 300 درهم قبل الخصم، ولمنتجات وعروض مختارة مثل بوكس ديوان الخليج. غير كذا رسوم التوصيل 25 درهم.",
          en: "Fast delivery across the UAE. Free delivery on orders of AED 300 or more before discounts, and on selected products and offers such as the Diwan Al Khaleej box. Otherwise delivery is AED 25." } },
   { q: { ar: "كيف تشتغل العروض والأكواد؟", en: "How do offers and codes work?" },
-    a: { ar: "العروض تتحسب تلقائياً في السلة. خصم 10% على المنتج الثاني يتطبق تلقائياً على المنتجات المنفردة المؤهلة (ما يشمل العروض المجمعة والمرشات). وعندك كود WELCOME5 (5% للطلبات من 200 درهم) وكود VIP50 (50 درهم للطلبات من 500). الأكواد ما تتجمع مع بعض ولا مع خصم المنتج الثاني… النظام يطبّق الأفضل لك.",
-         en: "Offers apply automatically in your cart. 10% off your second item applies automatically to eligible individual products (not bundles or home sprays). You can also use WELCOME5 (5% on orders from AED 200) or VIP50 (AED 50 off orders from AED 500). Codes don’t stack with each other or with the second-item discount — the cart applies the best one for you." } },
+    a: { ar: "العروض تتحسب تلقائياً في السلة. وعندك كود VIP50: خصم 50 درهم للطلبات من 500 درهم، يتحسب على المبلغ بعد العروض.",
+         en: "Offers apply automatically in your cart. You can also use VIP50 — AED 50 off orders from AED 500, calculated after offers." } },
   { q: { ar: "أقدر أرسل الطلب هدية؟", en: "Can I send my order as a gift?" },
     a: { ar: "أكيد. فعّل «الطلب هدية» في السلة: اكتب اسم المُهدى إليه ورقمه ونص البطاقة، وتقدر تخفي الأسعار من رسالة الهدية.",
          en: "Of course. Turn on “This is a gift” in the cart: add the recipient’s name and number and your card message, and you can hide prices from the gift note." } }

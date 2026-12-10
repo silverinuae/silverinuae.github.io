@@ -1,7 +1,7 @@
 /* محرك الأسعار — نفس القواعد الحالية المعتمدة (بدون أي تغيير على الأسعار أو الخصومات)
    1) العروض الثنائية (BUNDLES) تتحسب تلقائياً لو المنتجين موجودين
    2) عروض الكمية (SETS)
-   3) خصم SILVER10 التلقائي: 10% على أرخص منتج منفرد مؤهل (لو في السلة منتجين مؤهلين أو أكثر)
+   3) خصم المنتج الثاني التلقائي (متوقف حالياً: AUTO_CODE فاضي): 10% على أرخص منتج منفرد مؤهل (لو في السلة منتجين مؤهلين أو أكثر)
    4) الكود اليدوي يتحسب على المبلغ بعد العروض — ويتطبق الأفضل بين (التلقائي) و(اليدوي)، ما يتجمعون
    5) التوصيل مجاني لو قيمة المنتجات قبل الخصم (بعد أسعار العروض) ≥ 300 أو فيه منتج توصيله مجاني
    6) المرشات والعروض المجمعة مستثناة من خصم المنتج الثاني */
@@ -9,6 +9,9 @@ import { CONFIG, CODES, PRODUCTS, BUNDLES, SETS } from "./data.js";
 
 export const P = id => PRODUCTS.find(p => p.id === id);
 export const B = id => BUNDLES.find(b => b.id === id);
+/* مكوّنات العرض مجمّعة: [{id, n, opts:[...]}] — عشان العرض اللي فيه نفس المنتج أكتر من مرة (زي 3 مرشات) */
+export const bParts = b => { const m = []; b.items.forEach((id, i) => { let x = m.find(y => y.id === id); if (!x) m.push(x = { id, n: 0, opts: [] }); x.n++; const o = b.opts && b.opts[i]; if (o) x.opts.push(o); }); return m; };
+export const bPartsTxt = (b, lang) => bParts(b).map(x => P(x.id).name[lang] + (x.n > 1 ? ` ×${x.n}` : "")).join(" + ");
 export const sumOf = ids => ids.reduce((a, i) => a + P(i).price, 0);
 export const unitOf = (p, opt) => p.sizes ? (p.sizes.find(z => z.k === opt) || p.sizes[0]).p : p.price;
 const r2 = n => Math.round(n * 100) / 100;
@@ -33,6 +36,7 @@ export function price(cart, code, lang = "ar") {
   const sub = r2(units.reduce((a, u) => a + u.p, 0));
   const lines = [];
   BUNDLES.forEach(b => {
+    if (b.manual) return; // عروض بتتضاف كعرض واحد بس (مش بتتكوّن تلقائياً من المنتجات المنفردة)
     let n = 0;
     for (;;) {
       const picks = b.items.map(id => units.find(u => !u.used && u.id === id));
@@ -53,7 +57,7 @@ export function price(cart, code, lang = "ar") {
   /* خصم المنتج الثاني: فقط على المنتجات المنفردة المؤهلة (خارج العروض المجمعة وعروض الكمية والمنتجات المستثناة مثل المرشات) */
   const eligible = units.filter(u => !u.used && !u.bundle && !CONFIG.NO_SECOND_IDS.includes(u.id)).sort((a, b) => a.p - b.p);
   let auto = null;
-  if (eligible.length >= 2) auto = { k: "auto", t: lang === "en" ? `${CONFIG.AUTO_CODE}: ${CONFIG.SECOND_ITEM_PCT}% off an eligible second item` : `كود ${CONFIG.AUTO_CODE}: خصم ${CONFIG.SECOND_ITEM_PCT}% على المنتج الثاني المؤهل`, v: r2(eligible[0].p * CONFIG.SECOND_ITEM_PCT / 100) };
+  if (eligible.length >= 2 && CONFIG.AUTO_CODE && CONFIG.SECOND_ITEM_PCT > 0) auto = { k: "auto", t: lang === "en" ? `${CONFIG.AUTO_CODE}: ${CONFIG.SECOND_ITEM_PCT}% off an eligible second item` : `كود ${CONFIG.AUTO_CODE}: خصم ${CONFIG.SECOND_ITEM_PCT}% على المنتج الثاني المؤهل`, v: r2(eligible[0].p * CONFIG.SECOND_ITEM_PCT / 100) };
   let man = null, codeMsg = "", codeOk = false;
   if (code) {
     const c = CODES[code];
@@ -107,6 +111,7 @@ export function suggestions(cart, code, lang = "ar") {
   }
   // 2) إكمال عرض ثنائي
   for (const b of BUNDLES) {
+    if (b.manual) continue;
     const have = b.items.filter(id => pool.some(u => u.id === id));
     if (have.length === 1) {
       const miss = b.items.find(id => id !== have[0]);
