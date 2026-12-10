@@ -24,19 +24,19 @@ const ST = {
   pending: ["قيد المراجعة", "Under review"], confirmed: ["مؤكد", "Confirmed"], preparing: ["قيد التجهيز", "Preparing"], ready: ["جاهز للشحن", "Ready"],
   shipped: ["قيد التوصيل", "Shipped"], delivered: ["تم التوصيل", "Delivered"], cancelled: ["ملغاة", "Cancelled"], returned: ["مرتجع", "Returned"], new: ["جديد", "New"]
 };
-const DUE = { cod: "عند الاستلام", bank: "عند التحويل البنكي", link: "عند الدفع عبر رابط الدفع" };
+const DUE = { cod: "عند الاستلام", bank: "عند التحويل البنكي", link: "عند الدفع عبر رابط زينة" };
 const IG = `<svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.5" cy="6.5" r="1" fill="#fff"/></svg>`;
 const WA = `<svg viewBox="0 0 24 24" fill="#fff"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2zm0 18.2a8.2 8.2 0 0 1-4.2-1.2l-.3-.2-3 .8.8-2.9-.2-.3A8.2 8.2 0 1 1 12 20.2zm4.5-6.1c-.2-.1-1.5-.7-1.7-.8s-.4-.1-.6.1-.7.8-.8 1-.3.2-.5.1a6.7 6.7 0 0 1-3.3-2.9c-.3-.4.3-.4.7-1.3.1-.2 0-.3 0-.4l-.8-1.8c-.2-.5-.4-.4-.6-.4h-.5a1 1 0 0 0-.7.3 3 3 0 0 0-.9 2.2 5.2 5.2 0 0 0 1.1 2.7 11.8 11.8 0 0 0 4.5 4c1.7.7 2.4.8 3.2.6a2.8 2.8 0 0 0 1.8-1.3 2.3 2.3 0 0 0 .2-1.3c-.1-.1-.3-.2-.5-.3z"/></svg>`;
 export function invoiceHTML(inv) {
   const s = inv.snapshot, pr = s.pricing || {}, C = CONFIG.COMPANY;
   const lines = Array.isArray(pr.inv) && pr.inv.length ? pr.inv : invoiceLines(s.items || [], "ar");
-  const date = new Date(s.created_at || inv.issued_at).toLocaleDateString("en-GB", { timeZone: "Asia/Dubai" });
+  const date = s.inv_date ? String(s.inv_date).slice(0, 10).split("-").reverse().join("/") : new Date(s.created_at || inv.issued_at).toLocaleDateString("en-GB", { timeZone: "Asia/Dubai" });
   const void_ = inv.status === "cancelled" || inv.status === "returned";
-  const total = Number(s.total) || 0, paid = inv.payment_status === "paid" || inv.payment_status === "refunded" ? total : 0, bal = void_ ? 0 : Math.max(total - paid, 0);
+  const total = Number(s.total) || 0, paid = Math.min(total, Math.max(Number(inv.paid) || 0, inv.payment_status === "paid" || inv.payment_status === "refunded" ? total : 0)), bal = void_ ? 0 : Math.max(total - paid, 0);
   const chip = void_ ? `<span class="chip x">${esc((ST[inv.status] || [inv.status])[0])}</span>` : paid >= total && total > 0 ? `<span class="chip ok">مدفوعة</span>` : `<span class="chip">غير مدفوعة</span>`;
   const discTot = (pr.lines || []).reduce((a, x) => a + Number(x.v || 0), 0);
   const note = inv.note || s.note || "";
-  const pms = [["cod", "كاش"], ["bank", "تحويل بنكي"], ["link", "رابط دفع"]];
+  const pms = [["cod", "كاش"], ["bank", "تحويل بنكي"], ["link", "رابط زينة"]];
   return `<!DOCTYPE html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow">
 <title>فاتورة ${esc(inv.invoice_no)} — Silverin Perfumes</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700&family=Cormorant+Garamond:wght@600;700&display=swap" rel="stylesheet">
@@ -102,7 +102,7 @@ ${void_ ? `<div class="stamp">${esc(ST[inv.status][0])}</div>` : ""}
   <div class="f"><label>الهاتف · Phone</label><div class="ltr">+${esc(s.phone)}</div></div>
   <div class="f"><label>العنوان · Address</label><div>${esc(s.emirate)} — ${esc(s.address)}</div></div>
   ${note ? `<div class="f"><label>ملاحظات التوصيل · Delivery Notes</label><div>${esc(note)}</div></div>` : ""}
-  <div class="f"><label>رقم الطلب · Order No.</label><div class="ltr">${esc(s.order_no)}</div></div>
+  ${(s.kind || "web") === "web" ? `<div class="f"><label>رقم الطلب · Order No.</label><div class="ltr">${esc(s.order_no)}</div></div>` : ""}
  </section>
 </div>
 <table><thead><tr><th>#</th><th>الوصف · Description</th><th>الكمية</th><th>السعر AED</th><th>الإجمالي</th></tr></thead><tbody>
@@ -110,6 +110,7 @@ ${lines.map((l, i) => `<tr><td>${i + 1}</td><td class="d">${esc(l.d)}</td><td>${
 </tbody></table>
 <div class="bot">
  <div><h3>طريقة الدفع · Payment</h3><div class="pms">${pms.map(([k, v]) => `<span class="pm${s.payment === k ? " on" : ""}">${s.payment === k ? "● " : "○ "}${v}</span>`).join("")}</div>
+  ${inv.pay_ref ? `<div class="f" style="margin-bottom:2mm"><label>رابط / مرجع الدفع</label><div class="ltr" dir="ltr">${/^https:\/\//.test(inv.pay_ref) ? `<a href="${esc(inv.pay_ref)}" style="color:inherit">${esc(inv.pay_ref)}</a>` : esc(inv.pay_ref)}</div></div>` : ""}
   <div>الدفع بالدرهم الإماراتي</div>
   <div class="note">بلد المنشأ: ${esc(C.origin.ar)} • تاريخ الإنتاج والصلاحية على العبوة.<br>الاسترجاع والاستبدال حسب سياسة المتجر على الموقع.${s.gift ? "<br>🎁 الطلب هدية." : ""}</div></div>
  <div class="tot">
