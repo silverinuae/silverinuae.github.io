@@ -6,4 +6,5 @@ account_id = "6aeb4a62ac470763c0a93f1d4bafb808"
 
 [vars]
 SUPABASE_URL = "https://scitpkarcrhhpzkgfgdv.supabase.co"
+SUPABASE_PUBLISHABLE_KEY = "sb_publishable_l8pSdOAKN7-IUgNJgQm1tA_EbhBsZxA"
 # SUPABASE_SECRET_KEY: سر في Cloudflare (يتحط من GitHub Actions)، مو هنا
