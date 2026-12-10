@@ -28,4 +28,4 @@ jobs:
         run: |
           [ -n "$RESEND_API_KEY" ] || { echo "::notice::email_not_configured"; exit 0; }
           curl -s -o /dev/null -w '%{http_code}' -X POST https://api.resend.com/emails -H "Authorization: Bearer $RESEND_API_KEY" -H 'Content-Type: application/json' \
-            -d '{"from":"Silverin <onboarding@resend.dev>","to":["perfumesvictory1@gmail.com"],"subject":"⚠️ تنبيه: مشكلة في موقع سيلفرين أو خادم الطلبات","html":"<p dir=rtl>فحص المراقبة فشل. افتح GitHub Actions → monitor لمعرفة التفاصيل.</p>"}'
+            -d '{"from":"Silverin Perfumes <orders@silverinperfumes.com>","to":["perfumesvictory1@gmail.com"],"subject":"⚠️ تنبيه: مشكلة في موقع سيلفرين أو خادم الطلبات","html":"<p dir=rtl>فحص المراقبة فشل. افتح GitHub Actions → monitor لمعرفة التفاصيل.</p>"}'

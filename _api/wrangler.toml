@@ -11,6 +11,7 @@ TRACK_TEST_MODE = "0"   # الموقع انطلق: الأحداث الحقيقي
 META_TEST_CODE = "TEST63569"   # كود اختبار Meta (مش سري) — يتشال عند الإطلاق
 ADMIN_URL = "https://silverinperfumes.com/admin/"
 SUPABASE_PUBLISHABLE_KEY = "sb_publishable_l8pSdOAKN7-IUgNJgQm1tA_EbhBsZxA"
+NOTIFY_FROM = "Silverin Perfumes <orders@silverinperfumes.com>"   # المرسل الرسمي (دومين موثّق في Resend)
 # SUPABASE_SECRET_KEY: سر في Cloudflare (يتحط من GitHub Actions)، مو هنا
 
 # إرسال الشراء المؤكد للمنصات كل 5 دقائق (مجاني ضمن Cloudflare Workers)
