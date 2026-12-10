@@ -44,12 +44,12 @@ jobs:
       - name: فحص الخادم بعد النشر (بدون إنشاء أي طلب)
         run: |
           url="https://silverin-api.$SUB.workers.dev"
-          for i in 1 2 3 4 5 6 7 8 9; do
-            h=$(curl -s "$url/api/health?deep=1" || true); echo "$h" | grep -q '"db":"ok"' && break; sleep 10
+          for i in $(seq 1 30); do
+            h=$(curl -s -m 10 "$url/api/health?deep=1" || true); echo "$h" | grep -q '"db":"ok"' && break; sleep 10
           done
           echo "::notice::api_url=$url"
           echo "::notice::health=$h"
-          v=$(curl -s -X POST -H "Origin: https://silverinperfumes.com" -H "Content-Type: application/json" --data '{"idempotency_key":"x"}' "$url/api/orders")
+          v=$(curl -s -X POST -H "Origin: https://silverinperfumes.com" -H "Content-Type: application/json" --data '{"idempotency_key":"x"}' "$url/api/orders" || true)
           echo "::notice::validation_check=$v"
           echo "$h" | grep -q '"db":"ok"' || { echo "::error::الخادم ما وصل للقاعدة"; exit 1; }
           echo "$v" | grep -q 'bad_key' || { echo "::error::التحقق من الطلبات ما اشتغل"; exit 1; }
