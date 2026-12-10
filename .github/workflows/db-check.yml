@@ -1,0 +1,25 @@
+# فحص سريع للقاعدة (قراءة فقط، بدون بيانات العملاء): آخر الطلبات برقمها وإجماليها وحالتها
+name: db-check
+on:
+  push:
+    branches: [main]
+    paths: [".github/workflows/db-check.yml"]
+  workflow_dispatch:
+permissions: { contents: read }
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    env:
+      PGHOST: aws-0-ap-south-1.pooler.supabase.com
+      PGPORT: "5432"
+      PGDATABASE: postgres
+      PGUSER: postgres.scitpkarcrhhpzkgfgdv
+      PGSSLMODE: require
+      PGPASSWORD: ${{ secrets.SUPABASE_DB_PASSWORD }}
+    steps:
+      - name: آخر الطلبات
+        run: |
+          psql -v ON_ERROR_STOP=1 -qtAc "select format('%s total=%s ship=%s status=%s items=%s reserved_skus=%s at=%s', order_no, total, shipping, status, jsonb_array_length(items),
+              (select count(*) from stock_ledger l where l.order_id=o.id), to_char(created_at at time zone 'Asia/Dubai','HH24:MI')) from orders o order by created_at desc limit 5" \
+            | while IFS= read -r l; do echo "::notice::$l"; done
+          echo "::notice::orders_total=$(psql -qtAc 'select count(*) from orders')"
