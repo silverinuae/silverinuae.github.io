@@ -46,3 +46,30 @@ details{margin:8px 0}summary{cursor:pointer;color:var(--navy);font-size:14px}
 @media print{.top,.noprint,.link{display:none!important}main{padding:0}.grid2{display:block}.card{border:0;padding:0}body{background:#fff}}
 /* الموبايل: القائمة في سطر كامل تحت الشعار (قابلة للسحب) */
 @media(max-width:900px){.top nav{order:3;flex:1 1 100%;min-width:0;padding-bottom:2px}.top .me{margin-inline-start:auto}}
+[hidden]{display:none!important}
+/* الموبايل: الطلبات كبطاقات بدل جدول عريض */
+@media(max-width:700px){
+ .tbl.cards thead{display:none}
+ .tbl.cards tbody tr{display:grid;grid-template-columns:1fr auto;gap:4px 12px;padding:12px 14px;border-top:1px solid var(--line)}
+ .tbl.cards tbody tr:first-child{border-top:0}
+ .tbl.cards td{border:0;padding:0}
+ .tbl.cards td:nth-child(1){grid-column:1;grid-row:1;font-size:15px}
+ .tbl.cards td:nth-child(6){grid-column:2;grid-row:1;text-align:end}
+ .tbl.cards td:nth-child(3){grid-column:1;grid-row:2}
+ .tbl.cards td:nth-child(5){grid-column:2;grid-row:2;text-align:end;font-weight:700}
+ .tbl.cards td:nth-child(2){grid-column:1;grid-row:3;font-size:12px;color:var(--muted)}
+ .tbl.cards td:nth-child(7){grid-column:2;grid-row:3;text-align:end}
+ .tbl.cards td:nth-child(4){display:none}
+ .tbl.cards td[colspan]{grid-column:1/-1}
+}
+@media(max-width:700px){
+ .tbl.stack thead{display:none}
+ .tbl.stack tbody tr{display:block;padding:10px 14px;border-top:1px solid var(--line)}
+ .tbl.stack tbody tr:first-child{border-top:0}
+ .tbl.stack td{display:flex;justify-content:space-between;gap:12px;border:0;padding:4px 0;text-align:end}
+ .tbl.stack td:first-child{display:block;text-align:start;font-weight:600;padding-bottom:6px}
+ .tbl.stack td[data-label]:not(:first-child)::before{content:attr(data-label);color:var(--muted);font-size:12px;font-weight:400;text-align:start}
+ .tbl.stack td:empty{display:none}
+ .tbl.stack td.nowrap{justify-content:flex-start;flex-wrap:wrap;padding-top:8px}
+ .tbl.stack td.nowrap::before{display:none}
+}
