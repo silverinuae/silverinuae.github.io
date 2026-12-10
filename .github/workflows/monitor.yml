@@ -3,6 +3,9 @@ name: monitor
 on:
   schedule: [{ cron: "41 */3 * * *" }]
   workflow_dispatch:
+  push:
+    branches: [main]
+    paths: [".github/workflows/monitor.yml"]
 permissions: { contents: read }
 jobs:
   health:
@@ -13,7 +16,8 @@ jobs:
           for i in 1 2 3; do h=$(curl -s -m 15 "https://silverin-api.silverin-perfumes.workers.dev/api/health?deep=1" || true); echo "$h" | grep -q '"db":"ok"' && break; sleep 20; done
           echo "::notice::health=$h"
           echo "$h" | grep -q '"db":"ok"' || { echo "::error::خادم الطلبات أو القاعدة مو شغال"; exit 1; }
-      - name: فحص صفحة المعاينة
+      - name: فحص الموقع الرئيسي والمعاينة
         run: |
-          c=$(curl -s -o /dev/null -w '%{http_code}' -m 20 https://silverinperfumes.com/preview/)
-          echo "::notice::preview_http=$c"; [ "$c" = "200" ] || exit 1
+          for u in https://silverinperfumes.com/ https://silverinperfumes.com/preview/; do
+            c=$(curl -s -o /dev/null -w '%{http_code}' -m 20 "$u"); echo "::notice::http $u = $c"; [ "$c" = "200" ] || exit 1
+          done
