@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<meta name="referrer" content="no-referrer">
+<title>فاتورة | Silverin Perfumes</title>
+<link rel="icon" href="/assets/icon.png">
+<style>body{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;font-family:system-ui,-apple-system,"Segoe UI",Tahoma,sans-serif;background:#f7f4ee;color:#1d2433;text-align:center;padding:24px}a{color:#0d3b9e}</style>
+</head>
+<body>
+<p id="m">جاري تحميل الفاتورة…</p>
+<script>
+/* فاتورة العميل على دومين المتجر: تجيب صفحة الفاتورة من خادم الطلبات وتعرضها هنا */
+(function () {
+  var API = "https://silverin-api.silverin-perfumes.workers.dev";
+  var q = new URLSearchParams(location.search), t = q.get("t") || location.hash.replace(/^#/, "");
+  var m = document.getElementById("m");
+  if (!/^[A-Za-z0-9]{20,40}$/.test(t || "")) { m.innerHTML = 'رابط الفاتورة غير صحيح. تواصل معنا على <a href="https://wa.me/971508760798">واتساب</a>.'; return; }
+  var direct = API + "/i/" + t;
+  fetch(direct, { cache: "no-store", credentials: "omit" }).then(function (r) {
+    if (r.status === 404) { m.innerHTML = 'الفاتورة غير موجودة. تواصل معنا على <a href="https://wa.me/971508760798">واتساب</a>.'; return; }
+    if (!r.ok) throw new Error(r.status);
+    return r.text().then(function (html) {
+      html = html.replace(/<head>/i, '<head><base href="' + API + '/">');
+      document.open(); document.write(html); document.close();
+    });
+  }).catch(function () { location.replace(direct); });
+})();
+</script>
+</body>
+</html>

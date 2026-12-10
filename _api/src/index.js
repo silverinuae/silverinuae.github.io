@@ -272,8 +272,9 @@ async function loyaltyHandler(req, env, origin) {
   try { return json(await rpc(env, "loyalty_check", { p_phone: phone, p_order_no: no }), 200, origin); }
   catch { return json({ ok: false, error: "db_error" }, 502, origin); }
 }
-async function invoiceHandler(env, token) {
-  const h = { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "private, no-store", "X-Robots-Tag": "noindex, nofollow", "Referrer-Policy": "no-referrer", "X-Content-Type-Options": "nosniff", "X-Frame-Options": "DENY" };
+async function invoiceHandler(env, token, origin = "") {
+  // صفحة الفاتورة على الموقع (silverinperfumes.com/i/?t=…) تجيب نفس الصفحة من هنا، فنسمح لأصول الموقع فقط
+  const h = { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "private, no-store", "X-Robots-Tag": "noindex, nofollow", "Referrer-Policy": "no-referrer", "X-Content-Type-Options": "nosniff", "X-Frame-Options": "DENY", ...(ORIGINS.includes(origin) ? cors(origin) : {}) };
   if (!/^[A-Za-z0-9]{20,40}$/.test(token)) return new Response("Not found", { status: 404, headers: h });
   let inv; try { inv = await rpc(env, "invoice_by_token", { p_token: token }); } catch { return new Response("Error", { status: 502, headers: h }); }
   if (!inv || !inv.ok) return new Response("Not found", { status: 404, headers: h });
@@ -312,7 +313,7 @@ export default {
     if (url.pathname === "/api/cart" && req.method === "POST") return cartHandler(req, env, origin);
     if (url.pathname === "/api/loyalty/check" && req.method === "POST") return loyaltyHandler(req, env, origin);
     if (url.pathname === "/i-assets/h2i.js" && req.method === "GET") return new Response(H2I, { headers: { "Content-Type": "application/javascript; charset=utf-8", "Cache-Control": "public, max-age=604800", "X-Content-Type-Options": "nosniff" } });
-    if (url.pathname.startsWith("/i/") && req.method === "GET") return invoiceHandler(env, url.pathname.slice(3));
+    if (url.pathname.startsWith("/i/") && req.method === "GET") return invoiceHandler(env, url.pathname.slice(3), origin);
     if (url.pathname.startsWith("/api/admin/") && req.method === "POST") {
       if (origin && !ORIGINS.includes(origin) && !/^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(origin)) return json({ ok: false, error: "origin" }, 403, origin);
       if (limited("adm:" + (req.headers.get("CF-Connecting-IP") || "?"))) return json({ ok: false, error: "rate_limited" }, 429, origin);
@@ -352,7 +353,7 @@ export default {
       return json({ ok: false, error: "db_error" }, 502, origin);
     }
     let invoice_url = null;
-    try { const tk = await rpc(env, "order_invoice_token", { p_no: out.order_no }); if (tk) invoice_url = url.origin + "/i/" + tk; } catch {}
+    try { const tk = await rpc(env, "order_invoice_token", { p_no: out.order_no }); if (tk) invoice_url = (env.SITE_BASE || "https://silverinperfumes.com/") + "i/?t=" + tk; } catch {}
     const { inv, ...pub } = v.order.pricing;
     return json({ ok: true, order_no: out.order_no, total: out.total, duplicate: out.duplicate, pricing: pub, invoice_url }, 200, origin);
   }
