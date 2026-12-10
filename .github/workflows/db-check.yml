@@ -17,6 +17,20 @@ jobs:
       PGSSLMODE: require
       PGPASSWORD: ${{ secrets.SUPABASE_DB_PASSWORD }}
     steps:
+      - uses: actions/checkout@v4
+      - name: تجربة إنشاء طلب داخل معاملة تُلغى (rollback) — ما يتسجل شي
+        run: |
+          j=$(cat _db/diag/test_order.json)
+          out=$(psql -v ON_ERROR_STOP=1 -qtA -v j="$j" <<'SQL' 2>&1 || true
+          begin;
+          select 'create_order=' || create_order(:'j'::jsonb)::text;
+          select 'inv=' || coalesce((select string_agg(i.invoice_no,',') from invoices i join orders o on o.id=i.order_id where o.phone like '%500000000'),'none');
+          rollback;
+          SQL
+          )
+          echo "$out" | sed -E 's/"(phone|name|address)":"[^"]*"/"\1":"*"/g' | cut -c1-400 | while IFS= read -r l; do echo "::notice::diag $l"; done
+          echo "::notice::orders_last_3h=$(psql -qtAc "select count(*)||' '||coalesce(string_agg(order_no||'/'||total,','),'') from orders where created_at > now() - interval '3 hours'")"
+          echo "::notice::now=$(psql -qtAc "select now()")"
       - name: آخر الطلبات
         run: |
           psql -v ON_ERROR_STOP=1 -qtAc "select format('%s total=%s ship=%s status=%s items=%s reserved_skus=%s at=%s', order_no, total, shipping, status, jsonb_array_length(items),
