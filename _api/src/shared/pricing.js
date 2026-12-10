@@ -126,3 +126,15 @@ export function suggestions(cart, code, lang = "ar") {
   }
   return out;
 }
+
+/* نقاط الولاء: كم نقطة ينفع تُستخدم في الطلب (نفس الدالة في الموقع والخادم — والخادم هو اللي يعتمد)
+   cfg من القاعدة: {aed_per_100, min_redeem, step, max_pct} • productsValue = الإجمالي بعد العروض بدون التوصيل */
+export function redeemable(points, productsValue, cfg) {
+  if (!cfg || !points || points <= 0 || !(productsValue > 0)) return { pts: 0, val: 0 };
+  const per = Number(cfg.aed_per_100) / 100;
+  const cap = Math.floor((productsValue * Number(cfg.max_pct) / 100) / per);
+  const step = Number(cfg.step) || 100;
+  const pts = Math.floor(Math.min(points, cap) / step) * step;
+  if (pts < Number(cfg.min_redeem)) return { pts: 0, val: 0 };
+  return { pts, val: Math.round(pts * per * 100) / 100 };
+}

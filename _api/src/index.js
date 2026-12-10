@@ -5,6 +5,7 @@
    - إرسال نفس الطلب مرتين (نفس idempotency_key) يرجّع نفس رقم الطلب */
 import { price, P, B } from "./shared/pricing.js";
 import { CONFIG, CODES, EMIRATES } from "./shared/data.js";
+import { invoiceLines, invoiceHTML, processNotifications, redeemable } from "./extras.js";
 import { deriveChannel, cleanAttribution, cleanTracking, cleanEvents, forwardBrowserEvents, processConversions, catalogRows, catalogCSV } from "./ads.js";
 
 const ORIGINS = ["https://silverinperfumes.com", "https://www.silverinperfumes.com", "https://silverinuae.github.io"];
@@ -65,14 +66,36 @@ export function validate(body, req) {
   const attribution = cleanAttribution(body.attribution);
   const ua = req ? req.headers.get("User-Agent") || "" : "";
   const src = deriveChannel(attribution, ua);
+  const loyalty_no = body.loyalty && body.loyalty.use ? str(body.loyalty.order_no, 20).toUpperCase() : "";
   return { order: {
     attribution, tracking: req ? cleanTracking(body.tracking, req) : { consent: false }, channel: src.channel, campaign: src.campaign,
     idempotency_key: key, name, phone, emirate: em.ar, address, payment: pay.id, items, lang,
     code: r.applied === "code" ? code : "", consent: body.consent === true, gift, utm, note: str(body.note, 500), source: "website",
-    pricing: { sub: r.sub, disc: r.disc, ship: r.ship, total: r.total, lines: r.lines, applied: r.applied, freeShip: r.freeShip }
+    pricing: { sub: r.sub, disc: r.disc, ship: r.ship, total: r.total, lines: r.lines, applied: r.applied, freeShip: r.freeShip, inv: invoiceLines(items, "ar"), pts: 0, pts_val: 0 },
+    loyalty_no
   } };
 }
 
+
+/* السلة (للسلات المتروكة): نفس تحقق الطلب للمنتجات + الإجمالي من الخادم */
+export function validateCart(b) {
+  if (!b || typeof b !== "object" || b.website) return { error: "bad_body" };
+  const cart_key = str(b.cart_key, 80); if (!/^[A-Za-z0-9_-]{16,80}$/.test(cart_key)) return { error: "bad_key" };
+  const phone = normPhone(b.phone); if (!phone) return { error: "bad_phone" };
+  const name = str(b.name, 80); if (name.length < 2) return { error: "bad_name" };
+  const em = EMIRATES.find(e => e.ar === b.emirate || e.en === b.emirate);
+  if (!Array.isArray(b.items) || !b.items.length || b.items.length > 30) return { error: "bad_items" };
+  const items = [];
+  for (const it of b.items) {
+    const qty = Number(it?.qty), bundle = !!it?.bundle, id = str(it?.id, 40), opt = str(it?.opt, 40);
+    if (!Number.isInteger(qty) || qty < 1 || qty > 99) return { error: "bad_qty" };
+    const o = bundle ? B(id) : P(id); if (!o) return { error: "unknown_item" };
+    if (!bundle && o.variants && !o.variants.includes(opt)) return { error: "bad_option" };
+    if (!bundle && o.sizes && !o.sizes.some(z => z.k === opt)) return { error: "bad_option" };
+    items.push({ id, opt: (bundle || (!o.variants && !o.sizes)) ? "" : opt, qty, bundle });
+  }
+  return { cart: { cart_key, phone, name, emirate: em ? em.ar : null, lang: b.lang === "en" ? "en" : "ar", items, total: price(items, "", "ar").total } };
+}
 
 /* ===== إدارة حسابات الموظفين (تحتاج مفتاح الخادم، فتتم هنا مو في المتصفح) =====
    كل طلب لازم يحمل جلسة موظف بتحقق ثنائي وعنده staff.manage — والقاعدة تتحقق مرة ثانية بنفسها */
@@ -227,6 +250,35 @@ async function ticketHandler(req, env, origin, url) {
   }
 }
 
+/* ===== السلة + رصيد النقاط + الفاتورة ===== */
+async function cartHandler(req, env, origin) {
+  if (!okOrigin(origin)) return json({ ok: false, error: "origin" }, 403, origin);
+  const ip = req.headers.get("CF-Connecting-IP") || "?";
+  if (limited("cart:" + ip, Date.now(), 30)) return json({ ok: false, error: "rate_limited" }, 429, origin);
+  let body; try { body = JSON.parse((await req.text()).slice(0, 8000)); } catch { return json({ ok: false, error: "bad_json" }, 400, origin); }
+  const v = validateCart(body); if (v.error) return json({ ok: false, error: v.error }, 400, origin);
+  if (!env.SUPABASE_URL || !env.SUPABASE_SECRET_KEY) return json({ ok: false, error: "not_configured" }, 503, origin);
+  try { await rpc(env, "save_cart", { p: { ...v.cart, ip_hash: await sha(ip + "|slv") } }); return json({ ok: true }, 200, origin); }
+  catch (e) { return json({ ok: false, error: String(e).includes("rate_limited") ? "rate_limited" : "db_error" }, String(e).includes("rate_limited") ? 429 : 502, origin); }
+}
+async function loyaltyHandler(req, env, origin) {
+  if (!okOrigin(origin)) return json({ ok: false, error: "origin" }, 403, origin);
+  if (limited("loy:" + (req.headers.get("CF-Connecting-IP") || "?"), Date.now(), 10)) return json({ ok: false, error: "rate_limited" }, 429, origin);
+  let body; try { body = JSON.parse((await req.text()).slice(0, 2000)); } catch { return json({ ok: false, error: "bad_json" }, 400, origin); }
+  const phone = normPhone(body.phone), no = str(body.order_no, 20).toUpperCase();
+  if (!phone || !/^SLV-\d{6}-[A-Z0-9]{4}$/.test(no)) return json({ ok: false, error: "not_found" }, 200, origin);
+  if (!env.SUPABASE_URL || !env.SUPABASE_SECRET_KEY) return json({ ok: false, error: "not_configured" }, 503, origin);
+  try { return json(await rpc(env, "loyalty_check", { p_phone: phone, p_order_no: no }), 200, origin); }
+  catch { return json({ ok: false, error: "db_error" }, 502, origin); }
+}
+async function invoiceHandler(env, token) {
+  const h = { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "private, no-store", "X-Robots-Tag": "noindex, nofollow", "Referrer-Policy": "no-referrer", "X-Content-Type-Options": "nosniff", "X-Frame-Options": "DENY" };
+  if (!/^[A-Za-z0-9]{20,40}$/.test(token)) return new Response("Not found", { status: 404, headers: h });
+  let inv; try { inv = await rpc(env, "invoice_by_token", { p_token: token }); } catch { return new Response("Error", { status: 502, headers: h }); }
+  if (!inv || !inv.ok) return new Response("Not found", { status: 404, headers: h });
+  return new Response(invoiceHTML(inv), { status: 200, headers: h });
+}
+
 function limited(ip, now = Date.now(), max = LIMIT.n) {
   const a = (hits.get(ip) || []).filter(t => now - t < LIMIT.ms);
   if (a.length >= max) { hits.set(ip, a); return true; }
@@ -236,7 +288,11 @@ function limited(ip, now = Date.now(), max = LIMIT.n) {
 }
 
 export default {
-  async scheduled(event, env, ctx) { ctx.waitUntil(processConversions(env, (fn, args) => rpc(env, fn, args)).catch(e => console.log("conversions", String(e)))); },
+  async scheduled(event, env, ctx) {
+    const call = (fn, args) => rpc(env, fn, args);
+    ctx.waitUntil(processConversions(env, call).catch(e => console.log("conversions", String(e))));
+    ctx.waitUntil(processNotifications(env, call, fetch, new Date(event.scheduledTime || Date.now())).catch(e => console.log("notify", String(e))));
+  },
   async fetch(req, env, ctx) {
     const url = new URL(req.url), origin = req.headers.get("Origin") || "";
     if (req.method === "OPTIONS") return new Response(null, { status: 204, headers: cors(origin) });
@@ -247,11 +303,14 @@ export default {
         try { const r = await fetch(env.SUPABASE_URL + "/rest/v1/", { headers: { apikey: env.SUPABASE_SECRET_KEY || "" } }); db = r.ok ? "ok" : "auth_failed_" + r.status; }
         catch { db = "unreachable"; }
       }
-      return json({ ok: db === "ok" || db === "skipped", service: "silverin-api", db }, 200, origin);
+      return json({ ok: db === "ok" || db === "skipped", service: "silverin-api", db, email: env.RESEND_API_KEY ? "configured" : "not_configured" }, 200, origin);
     }
     if (url.pathname === "/api/track" && req.method === "POST") return trackHandler(req, env, ctx, origin);
     if (/^\/feeds\/(meta|snap|tiktok)\.csv$/.test(url.pathname) && req.method === "GET") return feedHandler(req, env, ctx, url);
     if (["/api/tickets", "/api/tickets/status", "/api/orders/status"].includes(url.pathname) && req.method === "POST") return ticketHandler(req, env, origin, url);
+    if (url.pathname === "/api/cart" && req.method === "POST") return cartHandler(req, env, origin);
+    if (url.pathname === "/api/loyalty/check" && req.method === "POST") return loyaltyHandler(req, env, origin);
+    if (url.pathname.startsWith("/i/") && req.method === "GET") return invoiceHandler(env, url.pathname.slice(3));
     if (url.pathname.startsWith("/api/admin/") && req.method === "POST") {
       if (origin && !ORIGINS.includes(origin) && !/^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(origin)) return json({ ok: false, error: "origin" }, 403, origin);
       if (limited("adm:" + (req.headers.get("CF-Connecting-IP") || "?"))) return json({ ok: false, error: "rate_limited" }, 429, origin);
@@ -265,6 +324,15 @@ export default {
     const v = validate(body, req);
     if (v.error) return json({ ok: false, error: v.error }, v.error === "spam" ? 200 : 400, origin);
     if (!env.SUPABASE_URL || !env.SUPABASE_SECRET_KEY) return json({ ok: false, error: "not_configured" }, 503, origin);
+    // نقاط الولاء: الخادم يتأكد من الرصيد ويحسب الخصم (ما تتجمع مع كود الخصم)
+    const o = v.order;
+    if (o.loyalty_no && !o.code) {
+      let chk; try { chk = await rpc(env, "loyalty_check", { p_phone: o.phone, p_order_no: o.loyalty_no }); } catch { return json({ ok: false, error: "db_error" }, 502, origin); }
+      if (!chk || !chk.ok) return json({ ok: false, error: "loyalty_not_found" }, 400, origin);
+      const r = redeemable(chk.points, o.pricing.total - o.pricing.ship, chk);
+      if (r.pts) { o.pricing.pts = r.pts; o.pricing.pts_val = r.val; o.pricing.total = Math.round((o.pricing.total - r.val) * 100) / 100; }
+    }
+    delete o.loyalty_no;
     let res;
     try {
       res = await fetch(env.SUPABASE_URL + "/rest/v1/rpc/create_order", {
@@ -277,9 +345,13 @@ export default {
     if (!res.ok) {
       const m = String(out?.message || "");
       if (m.startsWith("out_of_stock:")) return json({ ok: false, error: "out_of_stock", sku: m.split(":")[1] }, 409, origin);
+      if (m.includes("loyalty_insufficient")) return json({ ok: false, error: "loyalty_insufficient" }, 409, origin);
       console.log("create_order failed", res.status, m.slice(0, 200));
       return json({ ok: false, error: "db_error" }, 502, origin);
     }
-    return json({ ok: true, order_no: out.order_no, total: out.total, duplicate: out.duplicate, pricing: v.order.pricing }, 200, origin);
+    let invoice_url = null;
+    try { const tk = await rpc(env, "order_invoice_token", { p_no: out.order_no }); if (tk) invoice_url = url.origin + "/i/" + tk; } catch {}
+    const { inv, ...pub } = v.order.pricing;
+    return json({ ok: true, order_no: out.order_no, total: out.total, duplicate: out.duplicate, pricing: pub, invoice_url }, 200, origin);
   }
 };

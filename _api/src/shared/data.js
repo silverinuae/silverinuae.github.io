@@ -15,13 +15,15 @@ export const CONFIG = {
   COMPANY: {
     email: "perfumesvictory1@gmail.com",
     tradeName: "SILVERIN PERFUMES",
-    legalName: { ar: "", en: "" },        // الاسم القانوني حسب الرخصة التجارية
-    license: "",                           // رقم الرخصة التجارية
-    issuer: { ar: "", en: "" },            // الجهة المصدرة للرخصة
-    address: { ar: "", en: "" },           // العنوان الرسمي
-    trn: "",                               // الرقم الضريبي (لو مسجّل في ضريبة القيمة المضافة)
-    deliveryTimesConfirmed: false,         // مدد التوصيل تُنشر كالتزام بعد تأكيد شركة الشحن فقط
-    originConfirmed: false                 // بلد المنشأ يظهر لكل منتج بعد تأكيد الإدارة
+    legalName: { ar: "Victory VIP Perfumes LLC S.O.C", en: "Victory VIP Perfumes LLC S.O.C" }, // كما في الرخصة
+    origin: { ar: "سلطنة عُمان", en: "Sultanate of Oman" },
+    expiry: { ar: "تاريخ الإنتاج والصلاحية مدوّن على العبوة", en: "Production and expiry dates printed on the pack" },
+    license: "1574009",
+    issuer: { ar: "دائرة الاقتصاد والسياحة - دبي", en: "Dubai Department of Economy and Tourism" },
+    address: { ar: "IAC 01، دراجون مارت 1، شارع العوير، دبي، الإمارات", en: "IAC 01, Dragon Mart 1, Al Awir Road, Dubai, UAE" },
+    trn: "",                               // غير مسجّل في ضريبة القيمة المضافة — لا يظهر رقم ضريبي
+    deliveryTimesConfirmed: true,          // معتمد من الإدارة: 24–48 ساعة لكل المناطق
+    originConfirmed: true                  // معتمد: سلطنة عُمان، والصلاحية مدوّنة على العبوة
   },
   SITE: "https://silverinperfumes.com",
   IMGV: "9",                  // غيّره لما تتغير الصور عشان يتحدث الكاش
@@ -251,7 +253,7 @@ export const BUNDLES = [
 export const SETS = [
   { id: "spray", n: 3, price: 150, ar: "عرض 3 مرشات", en: "3 sprays offer" },
   { id: "diwan", n: 2, price: 250, ar: "عرض 2 بوكس ديوان الخليج", en: "2 Diwan boxes offer" },
-  // دخون الشوكليت: مقترح بانتظار الاعتماد النهائي (علبة 130 • علبتين 230 • 3 علب 330) — الأكبر يتحسب أول
+  // دخون الشوكليت (معتمد): علبة 130 • علبتين 230 • 3 علب 330 — الأكبر يتحسب أول
   { id: "choc", n: 3, price: 330, ar: "عرض 3 علب دخون الشوكليت", en: "3 Velvet Chocolate boxes offer" },
   { id: "choc", n: 2, price: 230, ar: "عرض علبتين دخون الشوكليت", en: "2 Velvet Chocolate boxes offer" }
 ];

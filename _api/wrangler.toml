@@ -9,6 +9,7 @@ SUPABASE_URL = "https://scitpkarcrhhpzkgfgdv.supabase.co"
 SITE_BASE = "https://silverinperfumes.com/preview/"   # يتغير لـ https://silverinperfumes.com/ عند الإطلاق
 TRACK_TEST_MODE = "1"   # 1 = كل إرسال للمنصات يروح لأدوات الاختبار (Test Events) — يتحول 0 عند الإطلاق بموافقتك
 META_TEST_CODE = "TEST63569"   # كود اختبار Meta (مش سري) — يتشال عند الإطلاق
+ADMIN_URL = "https://silverinperfumes.com/preview/admin/"   # رابط اللوحة في إيميلات الإشعارات — يتغير عند الإطلاق
 SUPABASE_PUBLISHABLE_KEY = "sb_publishable_l8pSdOAKN7-IUgNJgQm1tA_EbhBsZxA"
 # SUPABASE_SECRET_KEY: سر في Cloudflare (يتحط من GitHub Actions)، مو هنا
 
