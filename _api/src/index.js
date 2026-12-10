@@ -5,6 +5,7 @@
    - إرسال نفس الطلب مرتين (نفس idempotency_key) يرجّع نفس رقم الطلب */
 import { price, P, B } from "./shared/pricing.js";
 import { CONFIG, CODES, EMIRATES } from "./shared/data.js";
+import { H2I } from "./h2i.js";
 import { invoiceLines, invoiceHTML, processNotifications, redeemable } from "./extras.js";
 import { deriveChannel, cleanAttribution, cleanTracking, cleanEvents, forwardBrowserEvents, processConversions, catalogRows, catalogCSV } from "./ads.js";
 
@@ -310,6 +311,7 @@ export default {
     if (["/api/tickets", "/api/tickets/status", "/api/orders/status"].includes(url.pathname) && req.method === "POST") return ticketHandler(req, env, origin, url);
     if (url.pathname === "/api/cart" && req.method === "POST") return cartHandler(req, env, origin);
     if (url.pathname === "/api/loyalty/check" && req.method === "POST") return loyaltyHandler(req, env, origin);
+    if (url.pathname === "/i-assets/h2i.js" && req.method === "GET") return new Response(H2I, { headers: { "Content-Type": "application/javascript; charset=utf-8", "Cache-Control": "public, max-age=604800", "X-Content-Type-Options": "nosniff" } });
     if (url.pathname.startsWith("/i/") && req.method === "GET") return invoiceHandler(env, url.pathname.slice(3));
     if (url.pathname.startsWith("/api/admin/") && req.method === "POST") {
       if (origin && !ORIGINS.includes(origin) && !/^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(origin)) return json({ ok: false, error: "origin" }, 403, origin);

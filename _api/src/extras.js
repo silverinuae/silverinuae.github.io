@@ -39,7 +39,7 @@ export function invoiceHTML(inv) {
   const pms = [["cod", "كاش"], ["bank", "تحويل بنكي"], ["link", "رابط زينة"]];
   return `<!DOCTYPE html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow">
 <title>فاتورة ${esc(inv.invoice_no)} — Silverin Perfumes</title>
-<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700&family=Cormorant+Garamond:wght@600;700&display=swap" rel="stylesheet">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700&family=Cormorant+Garamond:wght@600;700&display=swap" rel="stylesheet" crossorigin="anonymous">
 <style>
 :root{--b1:#06194a;--b2:#0d3b9e;--b3:#2f6bff;--sil:#c5cad3;--line:#dde1e8;--ink:#0f1b3d;--mute:#4a5468;--soft:#f4f6fb}
 *{box-sizing:border-box;margin:0;padding:0}body{background:#e8ecf3;font:16px Tajawal,Arial,sans-serif;color:var(--ink);-webkit-print-color-adjust:exact;print-color-adjust:exact}
@@ -74,10 +74,9 @@ td{border-bottom:1px solid var(--line);padding:9px 6px;text-align:center}td.d{te
 .fb{font:700 21px 'Cormorant Garamond',serif;letter-spacing:.35em}.fr{display:flex;justify-content:center;gap:30px;flex-wrap:wrap;margin:7px 0 3px}
 .fi{direction:ltr;display:inline-flex;align-items:center;gap:8px;font-size:16px}.fi svg{width:21px;height:21px}.ft{font-size:13px;color:var(--sil)}
 @media print{body{background:#fff}.bar{display:none}.page{margin:0;box-shadow:none;border:0;width:210mm;min-height:0;height:296mm}@page{size:A4;margin:0}}
-@media(max-width:800px){.page{width:100%;min-height:auto;margin:0;border:0}.head{padding:14px}.head img{height:62px}.ttl h1{font-size:20px}.due b{font-size:21px}.body{padding:14px;gap:14px}
-.meta{grid-template-columns:1fr 1fr}.party,.bot{grid-template-columns:1fr}th,td{font-size:13px;padding:7px 4px}}
+.bar button.alt{background:#fff;color:var(--b2);border:1.5px solid var(--b2)}
 </style></head><body>
-<div class="bar"><button onclick="print()">طباعة / حفظ PDF</button></div>
+<div class="bar"><button id="img">حفظ الفاتورة كصورة</button><button class="alt" onclick="print()">طباعة / PDF</button></div>
 <div class="page">
 <div class="head"><img src="${LOGO}" alt="Silverin Perfumes"><div class="ttl"><h1>فاتورة مبيعات</h1><small>SALES INVOICE</small>
  <div class="due"><span>المتبقي للدفع · Balance Due</span><b>${money(bal)} AED</b></div></div></div>
@@ -125,7 +124,23 @@ ${lines.map((l, i) => `<tr><td>${i + 1}</td><td class="d">${esc(l.d)}</td><td>${
 </div>
 </div>
 <div class="foot"><div class="fb">SILVERIN PERFUMES</div><div class="fr"><span class="fi">${WA}+${esc(CONFIG.WHATSAPP.replace(/^971/, "971 "))}</span><span class="fi">${IG}@${esc(C.instagram)}</span></div><div class="ft">شكراً لثقتكم</div></div>
-</div></body></html>`;
+</div><script src="/i-assets/h2i.js"></script>
+<script>
+(function(){var pg=document.querySelector(".page"),W=794;
+function fit(){var z=Math.min(1,(document.documentElement.clientWidth-12)/W);pg.style.zoom=z<1?z:"";}
+fit();addEventListener("resize",fit);
+var b=document.getElementById("img");b.onclick=async function(){
+ if(!window.htmlToImage){print();return;}
+ var t=b.textContent;b.disabled=true;b.textContent="جاري التجهيز…";pg.style.zoom="";
+ try{await document.fonts.ready;var o={pixelRatio:2,backgroundColor:"#ffffff",cacheBust:true,width:pg.offsetWidth,height:pg.offsetHeight,style:{margin:"0",boxShadow:"none",border:"0",zoom:"1"}};var bl;
+  try{bl=await htmlToImage.toBlob(pg,o);}catch(e){o.skipFonts=true;bl=await htmlToImage.toBlob(pg,o);}
+  var nm=(document.title.split(" ")[1]||"invoice")+".png",f=new File([bl],nm,{type:"image/png"});
+  if(navigator.canShare&&navigator.canShare({files:[f]})){try{await navigator.share({files:[f],title:nm});}catch(e){}}
+  else{var a=document.createElement("a");a.href=URL.createObjectURL(bl);a.download=nm;document.body.appendChild(a);a.click();setTimeout(function(){URL.revokeObjectURL(a.href);a.remove();},1500);}
+ }catch(e){alert("تعذّر حفظ الصورة، جرّب زر الطباعة / PDF");}
+ fit();b.disabled=false;b.textContent=t;};
+})();
+</script></body></html>`;
 }
 
 /* ===== إشعارات البريد للإدارة ===== */
