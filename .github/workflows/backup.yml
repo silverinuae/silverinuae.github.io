@@ -12,6 +12,12 @@ permissions: { contents: read }
 jobs:
   backup:
     runs-on: ubuntu-latest
+    services:
+      restore:                       # قاعدة فاضية مؤقتة لاختبار الاسترجاع
+        image: postgres:17
+        env: { POSTGRES_PASSWORD: restoretest }
+        ports: ["55432:5432"]
+        options: --health-cmd pg_isready --health-interval 5s --health-retries 20
     env:
       PGHOST: aws-0-ap-south-1.pooler.supabase.com
       PGPORT: "5432"
@@ -44,17 +50,14 @@ jobs:
           tar -C out -czf - . | gpg --batch --yes --pinentry-mode loopback --passphrase "$BACKUP_KEY" --symmetric --cipher-algo AES256 -o silverin-db-$ts.tar.gz.gpg
           echo "::notice::backup_size=$(du -h silverin-db-$ts.tar.gz.gpg | cut -f1)"
       - name: اختبار الاسترجاع (فك التشفير + تنزيل النسخة على قاعدة فاضية + مطابقة الأعداد)
-        env: { PGHOST: "", PGUSER: "", PGPASSWORD: "", PGDATABASE: "", PGSSLMODE: "", PGPORT: "" }
+        env: { PGHOST: localhost, PGPORT: "55432", PGUSER: postgres, PGPASSWORD: restoretest, PGDATABASE: postgres, PGSSLMODE: disable }
         run: |
           set -o pipefail
-          port0=$(pg_lsclusters -h | awk -v m=$MAJOR '$1==m{print $3}'); sudo pg_ctlcluster $MAJOR main start || true
-          sudo -u postgres createdb -p $port0 restore_test
+          fail() { echo "$1" | tail -6 | while IFS= read -r l; do echo "::error::$l"; done; exit 1; }
           mkdir -p r && gpg --batch --pinentry-mode loopback --passphrase "$BACKUP_KEY" -d silverin-db-$TS.tar.gz.gpg | tar -C r -xzf -
-          chmod -R a+r r && cp _db/restore_shim.sql /tmp/shim.sql && cp r/public.dump /tmp/public.dump
-          sudo -u postgres psql -p $(pg_lsclusters -h | awk -v m=$MAJOR '$1==m{print $3}') -d restore_test -v ON_ERROR_STOP=1 -q -f /tmp/shim.sql
-          port=$(pg_lsclusters -h | awk -v m=$MAJOR '$1==m{print $3}')
-          sudo -u postgres pg_restore -p $port -d restore_test --no-owner --exit-on-error /tmp/public.dump
-          got=$(sudo -u postgres psql -p $port -d restore_test -qtAc "select json_build_object('orders',(select count(*) from orders),'customers',(select count(*) from customers),'products',(select count(*) from products),'staff',(select count(*) from staff),'audit',(select count(*) from audit_log),'ledger',(select count(*) from stock_ledger))")
+          out=$(psql -v ON_ERROR_STOP=1 -q -f _db/restore_shim.sql 2>&1) || fail "$out"
+          out=$(pg_restore -d postgres --no-owner --exit-on-error r/public.dump 2>&1) || fail "$out"
+          got=$(psql -qtAc "select json_build_object('orders',(select count(*) from orders),'customers',(select count(*) from customers),'products',(select count(*) from products),'staff',(select count(*) from staff),'audit',(select count(*) from audit_log),'ledger',(select count(*) from stock_ledger))")
           echo "::notice::restored_counts=$got"
           [ "$got" = "$(cat r/counts.json)" ] || { echo "::error::النسخة المسترجعة ما تطابق الأصل"; exit 1; }
           echo "::notice::restore_test=passed"
