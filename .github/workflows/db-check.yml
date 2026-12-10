@@ -23,3 +23,8 @@ jobs:
               (select count(*) from stock_ledger l where l.order_id=o.id), to_char(created_at at time zone 'Asia/Dubai','HH24:MI'))||format(' kind=%s inv=%s has_token=%s src=%s', o.kind, (select invoice_no from invoices i where i.order_id=o.id), (select i.token is not null from invoices i where i.order_id=o.id), coalesce(o.utm->>'utm_source','-')) from orders o order by created_at desc limit 5" \
             | while IFS= read -r l; do echo "::notice::$l"; done
           echo "::notice::orders_total=$(psql -qtAc 'select count(*) from orders')"
+          echo "::notice::migrations=$(psql -qtAc "select string_agg(name, ',' order by name) from public._migrations")"
+          echo "::notice::trigger_fn_uses_next=$(psql -qtAc "select position('next_invoice_no' in pg_get_functiondef('orders_after_insert'::regproc))>0")"
+          echo "::notice::counters=$(psql -qtAc "select string_agg(year||':'||last, ',') from invoice_counters")"
+          echo "::notice::triggers=$(psql -qtAc "select string_agg(tgname||'>'||tgfoid::regproc::text, ',') from pg_trigger where tgrelid='orders'::regclass and not tgisinternal")"
+          echo "::notice::recent_inv=$(psql -qtAc "select string_agg(invoice_no||'@'||to_char(issued_at at time zone 'Asia/Dubai','MM-DD HH24:MI'), ',' order by issued_at desc) from (select * from invoices order by issued_at desc limit 4) x")"
