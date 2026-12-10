@@ -1,0 +1,5 @@
+User-agent: *
+Allow: /
+Disallow: /preview/
+Disallow: /admin/
+Sitemap: https://silverinperfumes.com/sitemap.xml
