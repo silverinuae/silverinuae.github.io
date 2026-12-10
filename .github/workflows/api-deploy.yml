@@ -1,0 +1,55 @@
+# نشر خادم الطلبات (Cloudflare Worker) — يشتغل لما يتغير شي في _api
+name: api-deploy
+on:
+  push:
+    branches: [main]
+    paths: ["_api/**", ".github/workflows/api-deploy.yml"]
+  workflow_dispatch:
+concurrency: { group: api-deploy, cancel-in-progress: false }
+permissions: { contents: read }
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CF_ACCOUNT: 6aeb4a62ac470763c0a93f1d4bafb808
+    defaults: { run: { working-directory: _api } }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - name: التأكد من وجود رابط workers.dev المجاني
+        run: |
+          api="https://api.cloudflare.com/client/v4/accounts/$CF_ACCOUNT/workers/subdomain"
+          sub=$(curl -s -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" "$api" | jq -r '.result.subdomain // empty')
+          if [ -z "$sub" ]; then
+            res=$(curl -s -X PUT -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" -H "Content-Type: application/json" --data '{"subdomain":"silverin-perfumes"}' "$api")
+            echo "::notice::subdomain_create=$(echo "$res" | jq -c '{success, errors}')"
+            sub=$(echo "$res" | jq -r '.result.subdomain // empty')
+          fi
+          [ -n "$sub" ] || { echo "::error::ما قدرت أجهز رابط workers.dev"; exit 1; }
+          echo "SUB=$sub" >> $GITHUB_ENV
+          echo "::notice::workers_subdomain=$sub"
+      - name: نشر الخادم
+        run: |
+          set -o pipefail
+          if ! out=$(npx -y wrangler@4 deploy 2>&1); then echo "$out" | tail -15 | while IFS= read -r l; do echo "::error::$l"; done; exit 1; fi
+          echo "$out" | tail -8
+      - name: حفظ مفتاح Supabase كسر داخل Cloudflare
+        env:
+          SKEY: ${{ secrets.SUPABASE_SECRET_KEY }}
+        run: |
+          test -n "$SKEY" || { echo "::error::SUPABASE_SECRET_KEY مو موجود"; exit 1; }
+          if ! out=$(printf '%s' "$SKEY" | npx -y wrangler@4 secret put SUPABASE_SECRET_KEY 2>&1); then echo "$out" | tail -8 | while IFS= read -r l; do echo "::error::$l"; done; exit 1; fi
+      - name: فحص الخادم بعد النشر (بدون إنشاء أي طلب)
+        run: |
+          url="https://silverin-api.$SUB.workers.dev"
+          for i in 1 2 3 4 5 6 7 8 9; do
+            h=$(curl -s "$url/api/health?deep=1" || true); echo "$h" | grep -q '"db":"ok"' && break; sleep 10
+          done
+          echo "::notice::api_url=$url"
+          echo "::notice::health=$h"
+          v=$(curl -s -X POST -H "Origin: https://silverinperfumes.com" -H "Content-Type: application/json" --data '{"idempotency_key":"x"}' "$url/api/orders")
+          echo "::notice::validation_check=$v"
+          echo "$h" | grep -q '"db":"ok"' || { echo "::error::الخادم ما وصل للقاعدة"; exit 1; }
+          echo "$v" | grep -q 'bad_key' || { echo "::error::التحقق من الطلبات ما اشتغل"; exit 1; }

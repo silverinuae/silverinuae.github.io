@@ -1,0 +1,9 @@
+name = "silverin-api"
+main = "src/index.js"
+compatibility_date = "2026-11-01"
+workers_dev = true
+account_id = "6aeb4a62ac470763c0a93f1d4bafb808"
+
+[vars]
+SUPABASE_URL = "https://scitpkarcrhhpzkgfgdv.supabase.co"
+# SUPABASE_SECRET_KEY: سر في Cloudflare (يتحط من GitHub Actions)، مو هنا
