@@ -1,6 +1,6 @@
 # تركيب/تحديث قاعدة بيانات سيلفرين على Supabase
 # يشتغل تلقائياً لما يتغير ملف في _db/migrations، أو يدوياً من تبويب Actions.
-# رابط القاعدة محفوظ مشفر في أسرار GitHub (SUPABASE_DB_URL) وما يظهر في السجلات.
+# باسورد القاعدة محفوظ مشفر في أسرار GitHub (SUPABASE_DB_PASSWORD) وما يظهر في السجلات.
 name: db-migrate
 on:
   push:
@@ -13,17 +13,25 @@ jobs:
   migrate:
     runs-on: ubuntu-latest
     env:
-      DB: ${{ secrets.SUPABASE_DB_URL }}
+      # بيانات الاتصال غير السرية هنا، والباسورد وحده في أسرار GitHub (بدون أي ترميز)
+      PGHOST: aws-0-ap-south-1.pooler.supabase.com
+      PGPORT: "5432"
+      PGDATABASE: postgres
+      PGUSER: postgres.scitpkarcrhhpzkgfgdv
+      PGSSLMODE: require
+      PGPASSWORD: ${{ secrets.SUPABASE_DB_PASSWORD }}
     steps:
       - uses: actions/checkout@v4
       - name: الاتصال بالقاعدة
         run: |
-          test -n "$DB" || { echo "::error::السر SUPABASE_DB_URL مو موجود"; exit 1; }
-          psql "$DB" -v ON_ERROR_STOP=1 -qtAc "select 'متصل: ' || version()" | cut -c1-60
+          set -o pipefail
+          test -n "$PGPASSWORD" || { echo "::error::السر SUPABASE_DB_PASSWORD مو موجود"; exit 1; }
+          if ! out=$(psql -v ON_ERROR_STOP=1 -qtAc "select 'متصل: ' || version()" 2>&1); then echo "::error::$out"; exit 1; fi
+          echo "${out:0:60}"
       - name: تجهيز سجل التحديثات وتطبيق الملفات الجديدة
         run: |
           run_sql() { # يشغل أمر ويطبع سبب الخطأ كتنبيه مقروء (بدون أي بيانات سرية)
-            if ! out=$(psql "$DB" -v ON_ERROR_STOP=1 -q "$@" 2>&1); then
+            if ! out=$(psql -v ON_ERROR_STOP=1 -q "$@" 2>&1); then
               echo "$out" | sed -E 's#postgres(ql)?://[^ ]+#<db>#g' | head -20 | while IFS= read -r l; do echo "::error::$l"; done
               return 1
             fi
@@ -32,19 +40,19 @@ jobs:
           run_sql -c "create table if not exists public._migrations(name text primary key, applied_at timestamptz not null default now()); alter table public._migrations enable row level security;"
           for f in $(ls _db/migrations/*.sql | sort); do
             n=$(basename "$f")
-            if [ "$(psql "$DB" -qtAc "select 1 from public._migrations where name='$n'")" = "1" ]; then echo "↷ $n (مطبق سابقاً)"; continue; fi
+            if [ "$(psql -qtAc "select 1 from public._migrations where name='$n'")" = "1" ]; then echo "↷ $n (مطبق سابقاً)"; continue; fi
             echo "→ $n"
             run_sql -1 -f "$f" -c "insert into public._migrations(name) values ('$n')" || { echo "::error::فشل الملف $n"; exit 1; }
           done
           run_sql -c "revoke all on public._migrations from public, anon, authenticated;"
       - name: فحص النتيجة
         run: |
-          psql "$DB" -v ON_ERROR_STOP=1 -P pager=off -c "
+          psql -v ON_ERROR_STOP=1 -P pager=off -c "
             select (select count(*) from products) as products,
                    (select count(*) from stock_items) as stock_skus,
                    (select count(*) from roles) as roles,
                    (select count(*) from permissions) as permissions,
                    (select string_agg(name, ', ' order by name) from public._migrations) as applied;"
-          psql "$DB" -v ON_ERROR_STOP=1 -P pager=off -c "
+          psql -v ON_ERROR_STOP=1 -P pager=off -c "
             select relname as table_without_rls from pg_class c join pg_namespace n on n.oid=c.relnamespace
             where n.nspname='public' and c.relkind='r' and not c.relrowsecurity;"
