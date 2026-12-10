@@ -44,3 +44,5 @@ main{max-width:1200px;margin:0 auto;padding:18px 16px 60px}
 details{margin:8px 0}summary{cursor:pointer;color:var(--navy);font-size:14px}
 .toast{position:fixed;bottom:20px;inset-inline:0;margin:auto;width:max-content;max-width:90vw;background:var(--navy);color:#fff;padding:10px 16px;border-radius:10px;z-index:30;box-shadow:0 6px 20px rgba(0,0,0,.2)}.toast.bad{background:var(--bad)}
 @media print{.top,.noprint,.link{display:none!important}main{padding:0}.grid2{display:block}.card{border:0;padding:0}body{background:#fff}}
+/* الموبايل: القائمة في سطر كامل تحت الشعار (قابلة للسحب) */
+@media(max-width:900px){.top nav{order:3;flex:1 1 100%;min-width:0;padding-bottom:2px}.top .me{margin-inline-start:auto}}
