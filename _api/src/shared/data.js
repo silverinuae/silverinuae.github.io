@@ -15,7 +15,9 @@ export const CONFIG = {
   COMPANY: {
     email: "perfumesvictory1@gmail.com",
     tradeName: "SILVERIN PERFUMES",
-    legalName: { ar: "Victory VIP Perfumes LLC S.O.C", en: "Victory VIP Perfumes LLC S.O.C" }, // كما في الرخصة
+    legalName: { ar: "شركة فيكتوري.في اي بي للعطور ذ.م.م ش.ش.و", en: "victory.vip Perfumes CO. L.L.C S.O.C" }, // كما في نظام الحسابات
+    brand: { ar: "سيلفرين للعطور", en: "Silverin Perfumes" },
+    instagram: "silverin.perfumes.uae",
     origin: { ar: "سلطنة عُمان", en: "Sultanate of Oman" },
     expiry: { ar: "تاريخ الإنتاج والصلاحية مدوّن على العبوة", en: "Production and expiry dates printed on the pack" },
     license: "1574009",
