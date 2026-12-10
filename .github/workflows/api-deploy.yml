@@ -50,7 +50,7 @@ jobs:
           META_TEST_CODE: ${{ secrets.META_TEST_CODE }}
           TIKTOK_TEST_CODE: ${{ secrets.TIKTOK_TEST_CODE }}
         run: |
-          for k in META_CAPI_TOKEN SNAP_CAPI_TOKEN TIKTOK_EVENTS_TOKEN GA4_API_SECRET META_TEST_CODE TIKTOK_TEST_CODE; do
+          for k in META_CAPI_TOKEN SNAP_CAPI_TOKEN TIKTOK_EVENTS_TOKEN GA4_API_SECRET TIKTOK_TEST_CODE; do
             v="${!k}"
             if [ -n "$v" ]; then printf '%s' "$v" | npx -y wrangler@4 secret put "$k" >/dev/null 2>&1 && echo "::notice::secret_set=$k" || echo "::error::secret_failed=$k"
             else echo "::notice::secret_missing=$k"; fi
