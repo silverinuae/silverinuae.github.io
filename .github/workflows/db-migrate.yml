@@ -1,0 +1,49 @@
+# تركيب/تحديث قاعدة بيانات سيلفرين على Supabase
+# يشتغل تلقائياً لما يتغير ملف في _db/migrations، أو يدوياً من تبويب Actions.
+# رابط القاعدة محفوظ مشفر في أسرار GitHub (SUPABASE_DB_URL) وما يظهر في السجلات.
+name: db-migrate
+on:
+  push:
+    branches: [main]
+    paths: ["_db/migrations/**", ".github/workflows/db-migrate.yml"]
+  workflow_dispatch:
+concurrency: { group: db-migrate, cancel-in-progress: false }
+permissions: { contents: read }
+jobs:
+  migrate:
+    runs-on: ubuntu-latest
+    env:
+      DB: ${{ secrets.SUPABASE_DB_URL }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: الاتصال بالقاعدة
+        run: |
+          test -n "$DB" || { echo "::error::السر SUPABASE_DB_URL مو موجود"; exit 1; }
+          psql "$DB" -v ON_ERROR_STOP=1 -qtAc "select 'متصل: ' || version()" | cut -c1-60
+      - name: تجهيز سجل التحديثات
+        run: |
+          psql "$DB" -v ON_ERROR_STOP=1 -q <<'SQL'
+          create table if not exists public._migrations(name text primary key, applied_at timestamptz not null default now());
+          alter table public._migrations enable row level security;
+          revoke all on public._migrations from public, anon, authenticated;
+          SQL
+      - name: تطبيق الملفات الجديدة فقط (كل ملف في معاملة وحدة)
+        run: |
+          for f in $(ls _db/migrations/*.sql | sort); do
+            n=$(basename "$f")
+            done_already=$(psql "$DB" -qtAc "select 1 from public._migrations where name='$n'")
+            if [ "$done_already" = "1" ]; then echo "↷ $n (مطبق سابقاً)"; continue; fi
+            echo "→ $n"
+            psql "$DB" -1 -v ON_ERROR_STOP=1 -q -f "$f" -c "insert into public._migrations(name) values ('$n')"
+          done
+      - name: فحص النتيجة
+        run: |
+          psql "$DB" -v ON_ERROR_STOP=1 -P pager=off -c "
+            select (select count(*) from products) as products,
+                   (select count(*) from stock_items) as stock_skus,
+                   (select count(*) from roles) as roles,
+                   (select count(*) from permissions) as permissions,
+                   (select string_agg(name, ', ' order by name) from public._migrations) as applied;"
+          psql "$DB" -v ON_ERROR_STOP=1 -P pager=off -c "
+            select relname as table_without_rls from pg_class c join pg_namespace n on n.oid=c.relnamespace
+            where n.nspname='public' and c.relkind='r' and not c.relrowsecurity;"
