@@ -41,6 +41,20 @@ jobs:
         run: |
           test -n "$SKEY" || { echo "::error::SUPABASE_SECRET_KEY مو موجود"; exit 1; }
           if ! out=$(printf '%s' "$SKEY" | npx -y wrangler@4 secret put SUPABASE_SECRET_KEY 2>&1); then echo "$out" | tail -8 | while IFS= read -r l; do echo "::error::$l"; done; exit 1; fi
+      - name: مفاتيح المنصات الإعلانية (تنحفظ فقط لو موجودة في أسرار GitHub)
+        env:
+          META_CAPI_TOKEN: ${{ secrets.META_CAPI_TOKEN }}
+          SNAP_CAPI_TOKEN: ${{ secrets.SNAP_CAPI_TOKEN }}
+          TIKTOK_EVENTS_TOKEN: ${{ secrets.TIKTOK_EVENTS_TOKEN }}
+          GA4_API_SECRET: ${{ secrets.GA4_API_SECRET }}
+          META_TEST_CODE: ${{ secrets.META_TEST_CODE }}
+          TIKTOK_TEST_CODE: ${{ secrets.TIKTOK_TEST_CODE }}
+        run: |
+          for k in META_CAPI_TOKEN SNAP_CAPI_TOKEN TIKTOK_EVENTS_TOKEN GA4_API_SECRET META_TEST_CODE TIKTOK_TEST_CODE; do
+            v="${!k}"
+            if [ -n "$v" ]; then printf '%s' "$v" | npx -y wrangler@4 secret put "$k" >/dev/null 2>&1 && echo "::notice::secret_set=$k" || echo "::error::secret_failed=$k"
+            else echo "::notice::secret_missing=$k"; fi
+          done
       - name: فحص الخادم بعد النشر (بدون إنشاء أي طلب)
         run: |
           url="https://silverin-api.$SUB.workers.dev"
@@ -53,3 +67,6 @@ jobs:
           echo "::notice::validation_check=$v"
           echo "$h" | grep -q '"db":"ok"' || { echo "::error::الخادم ما وصل للقاعدة"; exit 1; }
           echo "$v" | grep -q 'bad_key' || { echo "::error::التحقق من الطلبات ما اشتغل"; exit 1; }
+          f=$(curl -s -m 20 "$url/feeds/meta.csv" | head -3 | cut -c1-200 || true)
+          echo "::notice::feed_head=$(echo "$f" | head -2 | tr '\n' '|')"
+          echo "$f" | grep -q "AED" || { echo "::error::الكتالوج ما اشتغل"; exit 1; }

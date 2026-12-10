@@ -13,6 +13,11 @@ export const sumOf = ids => ids.reduce((a, i) => a + P(i).price, 0);
 export const unitOf = (p, opt) => p.sizes ? (p.sizes.find(z => z.k === opt) || p.sizes[0]).p : p.price;
 const r2 = n => Math.round(n * 100) / 100;
 
+/* معرّف المنتج الموحد (Content ID): نفسه في الكتالوجات وأحداث التتبع والخادم
+   منتج عادي = id • خيار (ريحة/وزن) = id-الخيار • عرض = id العرض */
+export const slugOpt = s => String(s || "").toLowerCase().trim().replace(/\s+/g, "-").replace(/[^a-z0-9-]/g, "");
+export const contentId = (id, opt) => opt ? `${id}-${slugOpt(opt)}` : id;
+
 export function lineUnit(l) {
   if (l.bundle) return B(l.id).price;
   return unitOf(P(l.id), l.opt);

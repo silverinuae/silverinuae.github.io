@@ -4,8 +4,11 @@
    قاعدة: لا نكتب مكوّنات أو معلومات غير مؤكدة من صاحب المتجر.
    ========================================================= */
 
+import { TRACKING } from "./tracking.config.js";
 export const CONFIG = {
   WHATSAPP: "971508760798",
+  /* خادم الطلبات: لو فاضي الموقع يشتغل زي قبل (واتساب فقط). لو فيه رابط، الطلب يتسجل في النظام أولاً برقم من الخادم */
+  API_URL: "https://silverin-api.silverin-perfumes.workers.dev",
   WHATSAPP_DISPLAY: "+971 50 876 0798",
   INSTAGRAM: "silverin.perfumes.uae",
   SITE: "https://silverinperfumes.com",
@@ -16,8 +19,8 @@ export const CONFIG = {
   AUTO_CODE: "SILVER10",      // خصم تلقائي على المنتج الثاني
   SECOND_ITEM_PCT: 10,
   NO_SECOND_IDS: ["spray"],  // منتجات مستثناة من خصم المنتج الثاني (والعروض المجمعة مستثناة تلقائياً)
-  /* أدوات التتبع — تشتغل فقط بعد موافقة الزائر، وفقط لو حطيت المعرّف */
-  TRACKING: { META_PIXEL_ID: "", GA4_ID: "", TIKTOK_PIXEL_ID: "" },
+  /* أدوات التتبع: الإعدادات في ملف واحد مركزي src/tracking.config.js */
+  TRACKING,
   /* وسائل الدفع: on:false = ما تظهر في الموقع */
   PAYMENTS: [
     { id: "cod",  on: true, ar: "كاش عند الاستلام", en: "Cash on delivery" },

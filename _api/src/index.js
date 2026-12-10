@@ -5,6 +5,7 @@
    - إرسال نفس الطلب مرتين (نفس idempotency_key) يرجّع نفس رقم الطلب */
 import { price, P, B } from "./shared/pricing.js";
 import { CONFIG, CODES, EMIRATES } from "./shared/data.js";
+import { deriveChannel, cleanAttribution, cleanTracking, cleanEvents, forwardBrowserEvents, processConversions, catalogRows, catalogCSV } from "./ads.js";
 
 const ORIGINS = ["https://silverinperfumes.com", "https://www.silverinperfumes.com", "https://silverinuae.github.io"];
 const LIMIT = { n: 8, ms: 10 * 60 * 1000 };          // 8 طلبات لكل IP كل 10 دقائق (حماية من الإغراق)
@@ -30,7 +31,7 @@ export function normPhone(s) {
 }
 
 /* التحقق من الطلب — يرجّع {error} أو {order} جاهز للحفظ */
-export function validate(body) {
+export function validate(body, req) {
   if (!body || typeof body !== "object") return { error: "bad_body" };
   if (body.website) return { error: "spam" };                       // حقل فخ مخفي للروبوتات
   const key = str(body.idempotency_key, 80);
@@ -61,7 +62,11 @@ export function validate(body) {
   if (gift?.direct && (!gift.rn || !gift.rp)) return { error: "bad_recipient" };
   const utm = {}; if (body.utm && typeof body.utm === "object")
     for (const k of ["utm_source", "utm_medium", "utm_campaign", "utm_content", "utm_term", "fbclid", "gclid", "ttclid"]) if (body.utm[k]) utm[k] = str(body.utm[k], 200);
+  const attribution = cleanAttribution(body.attribution);
+  const ua = req ? req.headers.get("User-Agent") || "" : "";
+  const src = deriveChannel(attribution, ua);
   return { order: {
+    attribution, tracking: req ? cleanTracking(body.tracking, req) : { consent: false }, channel: src.channel, campaign: src.campaign,
     idempotency_key: key, name, phone, emirate: em.ar, address, payment: pay.id, items, lang,
     code: r.applied === "code" ? code : "", consent: body.consent === true, gift, utm, note: str(body.note, 500), source: "website",
     pricing: { sub: r.sub, disc: r.disc, ship: r.ship, total: r.total, lines: r.lines, applied: r.applied, freeShip: r.freeShip }
@@ -140,16 +145,57 @@ async function adminStaff(req, env, origin, url) {
   return json({ ok: false, error: "not_found" }, 404, origin);
 }
 
-function limited(ip, now = Date.now()) {
+/* ===== استدعاء دوال القاعدة بمفتاح الخادم ===== */
+export async function rpc(env, fn, args) {
+  const r = await fetch(env.SUPABASE_URL + "/rest/v1/rpc/" + fn, { method: "POST", headers: { "Content-Type": "application/json", apikey: env.SUPABASE_SECRET_KEY }, body: JSON.stringify(args || {}) });
+  if (!r.ok) throw new Error(fn + " " + r.status + " " + (await r.text()).slice(0, 200));
+  const t = await r.text(); return t ? JSON.parse(t) : null;
+}
+
+/* ===== نسخة الخادم من أحداث المتصفح + عدّاد مسار الزوار ===== */
+const FUNNEL = new Set(["page_view", "view_item", "add_to_cart", "begin_checkout", "order_attempt"]);
+async function trackHandler(req, env, ctx, origin) {
+  if (origin && !ORIGINS.includes(origin) && !/^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(origin)) return json({ ok: false, error: "origin" }, 403, origin);
+  if (limited("trk:" + (req.headers.get("CF-Connecting-IP") || "?"), Date.now(), 120)) return json({ ok: false, error: "rate_limited" }, 429, origin);
+  let body; try { body = JSON.parse((await req.text()).slice(0, 30000)); } catch { return json({ ok: false, error: "bad_json" }, 400, origin); }
+  const events = cleanEvents(body.events), c = body.ctx || {};
+  if (!events.length || c.consent !== true) return json({ ok: true, accepted: 0 }, 200, origin);   // بدون موافقة: لا شيء يُرسل أو يُحسب
+  const src = deriveChannel(cleanAttribution(c.attr), req.headers.get("User-Agent") || "");
+  const counts = {}; events.forEach(e => { if (FUNNEL.has(e.name)) counts[e.name] = (counts[e.name] || 0) + 1; });
+  const funnel = Object.entries(counts).map(([event, n]) => ({ channel: src.channel, campaign: src.campaign, event, n }));
+  const work = Promise.all([
+    funnel.length && env.SUPABASE_SECRET_KEY ? rpc(env, "bump_funnel", { p: funnel }).catch(() => null) : null,
+    forwardBrowserEvents(events, c, req, env).catch(() => null)
+  ]);
+  if (ctx && ctx.waitUntil) ctx.waitUntil(work); else await work;
+  return json({ ok: true, accepted: events.length }, 200, origin);
+}
+
+/* ===== الكتالوجات الإعلانية (نفس بيانات الموقع + المخزون الحي) ===== */
+async function feedHandler(req, env, ctx, url) {
+  const platform = url.pathname.match(/feeds\/(\w+)\.csv/)[1], lang = url.searchParams.get("lang") === "en" ? "en" : "ar";
+  const cache = typeof caches !== "undefined" ? caches.default : null, key = new Request(url.toString());
+  if (cache) { const hit = await cache.match(key); if (hit) return hit; }
+  let stock = {};
+  try { const r = await fetch(env.SUPABASE_URL + "/rest/v1/stock_items?select=sku,on_hand,reserved,track", { headers: { apikey: env.SUPABASE_SECRET_KEY } });
+    if (r.ok) (await r.json()).forEach(x => { stock[x.sku] = x; }); } catch (e) {}
+  const base = env.SITE_BASE || (CONFIG.SITE + "/");
+  const res = new Response(catalogCSV(platform, catalogRows(lang, base, stock)), { headers: { "Content-Type": "text/csv; charset=utf-8", "Cache-Control": "public, max-age=900", "X-Content-Type-Options": "nosniff" } });
+  if (cache && ctx && ctx.waitUntil) ctx.waitUntil(cache.put(key, res.clone()));
+  return res;
+}
+
+function limited(ip, now = Date.now(), max = LIMIT.n) {
   const a = (hits.get(ip) || []).filter(t => now - t < LIMIT.ms);
-  if (a.length >= LIMIT.n) { hits.set(ip, a); return true; }
+  if (a.length >= max) { hits.set(ip, a); return true; }
   a.push(now); hits.set(ip, a);
   if (hits.size > 5000) hits.clear();
   return false;
 }
 
 export default {
-  async fetch(req, env) {
+  async scheduled(event, env, ctx) { ctx.waitUntil(processConversions(env, (fn, args) => rpc(env, fn, args)).catch(e => console.log("conversions", String(e)))); },
+  async fetch(req, env, ctx) {
     const url = new URL(req.url), origin = req.headers.get("Origin") || "";
     if (req.method === "OPTIONS") return new Response(null, { status: 204, headers: cors(origin) });
     if (url.pathname === "/api/health") {
@@ -161,6 +207,8 @@ export default {
       }
       return json({ ok: db === "ok" || db === "skipped", service: "silverin-api", db }, 200, origin);
     }
+    if (url.pathname === "/api/track" && req.method === "POST") return trackHandler(req, env, ctx, origin);
+    if (/^\/feeds\/(meta|snap|tiktok)\.csv$/.test(url.pathname) && req.method === "GET") return feedHandler(req, env, ctx, url);
     if (url.pathname.startsWith("/api/admin/") && req.method === "POST") {
       if (origin && !ORIGINS.includes(origin) && !/^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(origin)) return json({ ok: false, error: "origin" }, 403, origin);
       if (limited("adm:" + (req.headers.get("CF-Connecting-IP") || "?"))) return json({ ok: false, error: "rate_limited" }, 429, origin);
@@ -171,7 +219,7 @@ export default {
     const len = Number(req.headers.get("Content-Length") || 0); if (len > 20000) return json({ ok: false, error: "too_large" }, 413, origin);
     if (limited(req.headers.get("CF-Connecting-IP") || "?")) return json({ ok: false, error: "rate_limited" }, 429, origin);
     let body; try { body = JSON.parse((await req.text()).slice(0, 20000)); } catch { return json({ ok: false, error: "bad_json" }, 400, origin); }
-    const v = validate(body);
+    const v = validate(body, req);
     if (v.error) return json({ ok: false, error: v.error }, v.error === "spam" ? 200 : 400, origin);
     if (!env.SUPABASE_URL || !env.SUPABASE_SECRET_KEY) return json({ ok: false, error: "not_configured" }, 503, origin);
     let res;
