@@ -1,0 +1,66 @@
+# نسخة احتياطية يومية مشفرة لقاعدة سيلفرين + اختبار استرجاع حقيقي في كل مرة
+# التشفير AES-256 بكلمة سر BACKUP_KEY (في أسرار GitHub) — بدونها الملف ما ينفتح
+name: backup
+on:
+  schedule: [{ cron: "23 22 * * *" }]   # يومياً 2:23 فجراً بتوقيت الإمارات
+  push:
+    branches: [main]
+    paths: [".github/workflows/backup.yml"]
+  workflow_dispatch:
+concurrency: { group: backup, cancel-in-progress: false }
+permissions: { contents: read }
+jobs:
+  backup:
+    runs-on: ubuntu-latest
+    env:
+      PGHOST: aws-0-ap-south-1.pooler.supabase.com
+      PGPORT: "5432"
+      PGDATABASE: postgres
+      PGUSER: postgres.scitpkarcrhhpzkgfgdv
+      PGSSLMODE: require
+      PGPASSWORD: ${{ secrets.SUPABASE_DB_PASSWORD }}
+      BACKUP_KEY: ${{ secrets.BACKUP_KEY }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: تجهيز أدوات Postgres بنفس إصدار القاعدة
+        run: |
+          [ ${#BACKUP_KEY} -ge 16 ] || { echo "::error::أضف السر BACKUP_KEY (16 حرف على الأقل)"; exit 1; }
+          ver=$(psql -qtAc "show server_version_num"); major=$((ver/10000)); echo "MAJOR=$major" >> $GITHUB_ENV
+          sudo install -d /usr/share/postgresql-common/pgdg
+          sudo curl -fsSo /usr/share/postgresql-common/pgdg/apt.postgresql.org.asc https://www.postgresql.org/media/keys/ACCC4CF8.asc
+          echo "deb [signed-by=/usr/share/postgresql-common/pgdg/apt.postgresql.org.asc] https://apt.postgresql.org/pub/repos/apt $(lsb_release -cs)-pgdg main" | sudo tee /etc/apt/sources.list.d/pgdg.list >/dev/null
+          sudo apt-get update -qq && sudo apt-get install -y -qq postgresql-$major >/dev/null
+          echo "/usr/lib/postgresql/$major/bin" >> $GITHUB_PATH
+          echo "::notice::server_postgres=$major"
+      - name: أخذ النسخة
+        run: |
+          set -o pipefail
+          ts=$(TZ=Asia/Dubai date +%Y-%m-%d_%H%M); echo "TS=$ts" >> $GITHUB_ENV
+          mkdir -p out
+          pg_dump -Fc --no-owner --no-privileges -n public -f out/public.dump
+          pg_dump -Fc --no-owner --no-privileges --data-only -t auth.users -t auth.identities -t auth.mfa_factors -f out/auth_users.dump
+          psql -qtAc "select json_build_object('orders',(select count(*) from orders),'customers',(select count(*) from customers),'products',(select count(*) from products),'staff',(select count(*) from staff),'audit',(select count(*) from audit_log),'ledger',(select count(*) from stock_ledger))" > out/counts.json
+          echo "::notice::source_counts=$(cat out/counts.json)"
+          tar -C out -czf - . | gpg --batch --yes --pinentry-mode loopback --passphrase "$BACKUP_KEY" --symmetric --cipher-algo AES256 -o silverin-db-$ts.tar.gz.gpg
+          echo "::notice::backup_size=$(du -h silverin-db-$ts.tar.gz.gpg | cut -f1)"
+      - name: اختبار الاسترجاع (فك التشفير + تنزيل النسخة على قاعدة فاضية + مطابقة الأعداد)
+        env: { PGHOST: "", PGUSER: "", PGPASSWORD: "", PGDATABASE: "", PGSSLMODE: "", PGPORT: "" }
+        run: |
+          set -o pipefail
+          port0=$(pg_lsclusters -h | awk -v m=$MAJOR '$1==m{print $3}'); sudo pg_ctlcluster $MAJOR main start || true
+          sudo -u postgres createdb -p $port0 restore_test
+          mkdir -p r && gpg --batch --pinentry-mode loopback --passphrase "$BACKUP_KEY" -d silverin-db-$TS.tar.gz.gpg | tar -C r -xzf -
+          chmod -R a+r r && cp _db/restore_shim.sql /tmp/shim.sql && cp r/public.dump /tmp/public.dump
+          sudo -u postgres psql -p $(pg_lsclusters -h | awk -v m=$MAJOR '$1==m{print $3}') -d restore_test -v ON_ERROR_STOP=1 -q -f /tmp/shim.sql
+          port=$(pg_lsclusters -h | awk -v m=$MAJOR '$1==m{print $3}')
+          sudo -u postgres pg_restore -p $port -d restore_test --no-owner --exit-on-error /tmp/public.dump
+          got=$(sudo -u postgres psql -p $port -d restore_test -qtAc "select json_build_object('orders',(select count(*) from orders),'customers',(select count(*) from customers),'products',(select count(*) from products),'staff',(select count(*) from staff),'audit',(select count(*) from audit_log),'ledger',(select count(*) from stock_ledger))")
+          echo "::notice::restored_counts=$got"
+          [ "$got" = "$(cat r/counts.json)" ] || { echo "::error::النسخة المسترجعة ما تطابق الأصل"; exit 1; }
+          echo "::notice::restore_test=passed"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: silverin-db-${{ env.TS }}
+          path: silverin-db-${{ env.TS }}.tar.gz.gpg
+          retention-days: 90
+          if-no-files-found: error
