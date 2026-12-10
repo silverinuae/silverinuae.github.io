@@ -150,6 +150,7 @@ export function emailFor(n, env) {
       html: wrap("🛒 سلة متروكة", `<b>${esc(p.name)}</b> — +<span dir="ltr">${esc(p.phone)}</span> • ${esc(p.emirate)}<br><br>${itemsTxt(p.items)}<br><br><b>القيمة: ${money(p.total)} درهم</b><br><br>
 <a href="${wa(p.phone, msg)}" style="background:#25d366;color:#fff;padding:9px 16px;border-radius:6px;text-decoration:none">تواصل معه على واتساب</a><br><span style="color:#777;font-size:12px">الرسالة ما تنبعت تلقائياً — أنت تقرر ترسلها أو تعدلها.</span>`) };
   }
+  if (p.msg) return { subject: p.title || "إشعار من سيلفرين", html: wrap(esc(p.title || "إشعار"), esc(p.msg).replace(/\n/g, "<br>")) };
   return { subject: `تنبيه النظام: ${n.ref || ""}`, html: wrap("⚠️ تنبيه", esc(JSON.stringify(p)).slice(0, 1500)) };
 }
 
