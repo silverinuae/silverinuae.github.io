@@ -1,0 +1,45 @@
+# إنشاء حساب المالك في لوحة الإدارة (مرة وحدة)
+# الإيميل وكلمة السر من أسرار GitHub (OWNER_EMAIL / OWNER_PASSWORD) — ما يظهرون في أي سجل
+name: create-owner
+on:
+  push:
+    branches: [main]
+    paths: [".github/workflows/create-owner.yml"]
+  workflow_dispatch:
+permissions: { contents: read }
+jobs:
+  owner:
+    runs-on: ubuntu-latest
+    env:
+      KEY: ${{ secrets.SUPABASE_SECRET_KEY }}
+      EMAIL: ${{ secrets.OWNER_EMAIL }}
+      PW: ${{ secrets.OWNER_PASSWORD }}
+      PGHOST: aws-0-ap-south-1.pooler.supabase.com
+      PGPORT: "5432"
+      PGDATABASE: postgres
+      PGUSER: postgres.scitpkarcrhhpzkgfgdv
+      PGSSLMODE: require
+      PGPASSWORD: ${{ secrets.SUPABASE_DB_PASSWORD }}
+    steps:
+      - name: إنشاء الحساب وربطه بدور المالك
+        run: |
+          set -e
+          [ -n "$EMAIL" ] && [ -n "$PW" ] || { echo "::error::أضف السرين OWNER_EMAIL و OWNER_PASSWORD"; exit 1; }
+          [ ${#PW} -ge 10 ] || { echo "::error::كلمة السر لازم 10 أحرف على الأقل"; exit 1; }
+          EMAIL=$(echo "$EMAIL" | tr '[:upper:]' '[:lower:]' | xargs)
+          api="https://scitpkarcrhhpzkgfgdv.supabase.co/auth/v1/admin/users"
+          body=$(jq -n --arg e "$EMAIL" --arg p "$PW" '{email:$e, password:$p, email_confirm:true, user_metadata:{name:"Ayman"}}')
+          out=$(curl -s -w '\n%{http_code}' -X POST "$api" -H "apikey: $KEY" -H "Content-Type: application/json" -d "$body")
+          code=$(echo "$out" | tail -1); res=$(echo "$out" | sed '$d')
+          if [ "$code" = "200" ] || [ "$code" = "201" ]; then id=$(echo "$res" | jq -r .id); echo "::notice::account_created"
+          else
+            id=$(curl -s "$api?page=1&per_page=1000" -H "apikey: $KEY" | jq -r --arg e "$EMAIL" '.users[]? | select(.email==$e) | .id' | head -1)
+            [ -n "$id" ] || { echo "::error::create_failed_http_$code $(echo "$res" | jq -c '{code,error_code,msg}' 2>/dev/null)"; exit 1; }
+            echo "::notice::account_already_exists_linked_as_owner"
+          fi
+          psql -v ON_ERROR_STOP=1 -q -v id="$id" -v email="$EMAIL" <<'SQL'
+          insert into staff(id, name, email, role_id, active) values (:'id', 'Ayman', :'email', 'owner', true)
+          on conflict (id) do update set role_id = 'owner', active = true;
+          insert into audit_log(staff_id, action, entity, entity_id, after) values (null, 'staff.bootstrap_owner', 'staff', :'id', '{"role":"owner"}');
+          SQL
+          echo "::notice::owners=$(psql -qtAc "select count(*) from staff where role_id='owner' and active")"
