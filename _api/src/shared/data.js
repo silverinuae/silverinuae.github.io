@@ -11,6 +11,18 @@ export const CONFIG = {
   API_URL: "https://silverin-api.silverin-perfumes.workers.dev",
   WHATSAPP_DISPLAY: "+971 50 876 0798",
   INSTAGRAM: "silverin.perfumes.uae",
+  /* بيانات الشركة الرسمية — الفاضي ينتظر بيانات الإدارة (ما نخترع أي بيان قانوني) */
+  COMPANY: {
+    email: "perfumesvictory1@gmail.com",
+    tradeName: "SILVERIN PERFUMES",
+    legalName: { ar: "", en: "" },        // الاسم القانوني حسب الرخصة التجارية
+    license: "",                           // رقم الرخصة التجارية
+    issuer: { ar: "", en: "" },            // الجهة المصدرة للرخصة
+    address: { ar: "", en: "" },           // العنوان الرسمي
+    trn: "",                               // الرقم الضريبي (لو مسجّل في ضريبة القيمة المضافة)
+    deliveryTimesConfirmed: false,         // مدد التوصيل تُنشر كالتزام بعد تأكيد شركة الشحن فقط
+    originConfirmed: false                 // بلد المنشأ يظهر لكل منتج بعد تأكيد الإدارة
+  },
   SITE: "https://silverinperfumes.com",
   IMGV: "9",                  // غيّره لما تتغير الصور عشان يتحدث الكاش
   FREE_SHIP_MIN: 300,         // توصيل مجاني من هذا المبلغ (قيمة المنتجات بأسعار العروض، قبل خصم المنتج الثاني والأكواد)
@@ -106,7 +118,7 @@ export const PRODUCTS = [
     notes: { ar: ["شوكليت", "فانيلا", "مسك"], en: ["Chocolate", "Vanilla", "Musk"] },
     story: { ar: "دخون بطابع دافئ ومختلف. يجمع Velvet Chocolate دفء الشوكليت مع الفانيلا ولمسة مسك ناعمة، فيستقبلك البيت بريحة حلوة من أول ما تدخل.",
              en: "Bakhoor with a warm, distinctive character. Velvet Chocolate brings together warm chocolate, vanilla and a soft touch of musk, so your home greets you with a sweet welcome." },
-    hl: { ar: ["تركيبة حصرية من سيلفرين", "شوكليت • فانيلا • مسك", "30 قطعة في العلبة"], en: ["A Silverin signature blend", "Chocolate • vanilla • musk", "30 pieces per pack"] } },
+    hl: { ar: ["تركيبة حصرية من سيلفرين", "شوكليت • فانيلا • مسك", "30 قطعة في العلبة", "عرض: علبتين بـ 230 • 3 علب بـ 330 درهم"], en: ["A Silverin signature blend", "Chocolate • vanilla • musk", "30 pieces per pack"] } },
 
   { id: "ghazal", slug: "ghazal-french-bakhoor", cat: "dukhoon", img: "ghz", gallery: ["ghz", "ghz_2", "ghz_3"],
     price: 120, type: "burn", fam: ["sweet"], int: 1, use: ["me", "home"], rel: ["choc", "oud-fr", "spray", "diwan"],
@@ -238,7 +250,10 @@ export const BUNDLES = [
 /* عروض الكمية */
 export const SETS = [
   { id: "spray", n: 3, price: 150, ar: "عرض 3 مرشات", en: "3 sprays offer" },
-  { id: "diwan", n: 2, price: 250, ar: "عرض 2 بوكس ديوان الخليج", en: "2 Diwan boxes offer" }
+  { id: "diwan", n: 2, price: 250, ar: "عرض 2 بوكس ديوان الخليج", en: "2 Diwan boxes offer" },
+  // دخون الشوكليت: مقترح بانتظار الاعتماد النهائي (علبة 130 • علبتين 230 • 3 علب 330) — الأكبر يتحسب أول
+  { id: "choc", n: 3, price: 330, ar: "عرض 3 علب دخون الشوكليت", en: "3 Velvet Chocolate boxes offer" },
+  { id: "choc", n: 2, price: 230, ar: "عرض علبتين دخون الشوكليت", en: "2 Velvet Chocolate boxes offer" }
 ];
 
 export const EMIRATES = [
@@ -252,6 +267,9 @@ export const EMIRATES = [
 export const REVIEWS = [];
 
 export const HERO = [
+  { b: "b-full", img: "full_col", eyebrow: { ar: "العرض الأقوى • توصيل مجاني", en: "Best offer • Free delivery" },
+    title: { ar: "كوليكشن عبق الخليج الكامل", en: "The Complete Abaq Al Khaleej Collection" },
+    text: { ar: "عطور + بخور + ديوان الخليج + 3 مرشات… 15 قطعة في تغليف هدية فاخر.", en: "Perfumes + bakhoor + Diwan Al Khaleej + 3 sprays — 15 pieces, luxuriously gift-wrapped." } },
   { b: "b-boxes", img: "h_col", eyebrow: { ar: "عرض البوكسين", en: "Two-box offer" },
     title: { ar: "كوليكشن عبق الخليج", en: "Abaq Al Khaleej Collection" },
     text: { ar: "بوكس العطور + بوكس البخور… هدية متكاملة في تغليف فاخر.", en: "The perfume box + the bakhoor box — a complete gift, beautifully presented." } },
@@ -268,7 +286,7 @@ export const HERO = [
     title: { ar: "مرشات عبق الخليج", en: "Abaq Al Khaleej Home Sprays" },
     text: { ar: "Blossom • Signature • Midnight Oud — أي 3 مرشات بـ 150 درهم بدل 210.", en: "Blossom • Signature • Midnight Oud — any 3 for AED 150 instead of 210." } }
 ];
-export const VIDEOS = ["h_col", "h_oud", "choc", "h_spray"];
+export const VIDEOS = ["full_col", "h_col", "h_oud", "choc", "h_spray"];
 
 export const MARQ = {
   ar: ["من عُمان، نصنع الفخامة", "عود معتّق", "توصيل مجاني من 300 درهم", "لبان ظفاري درجة أولى", "جديد: بوكس ديوان الخليج", "لكل رائحة حكاية"],
@@ -280,6 +298,23 @@ export const USE = {
   perfume: { ar: "رشّ على نقاط النبض وعلى الملابس من مسافة قريبة لثبات أطول.", en: "Spray on pulse points and clothing from close range for longer wear." },
   spray:   { ar: "رشّ على المفارش والستائر والكنب من مسافة 30 سم تقريباً.", en: "Spray on linens, curtains and sofas from about 30 cm." },
   oil:     { ar: "ضع قليلاً على نقاط النبض أو على الملابس، ويمكن تمزجه مع عطرك المفضل.", en: "Apply a little to pulse points or clothing; it can be layered with your favourite perfume." }
+};
+/* التخزين والتحذيرات حسب طبيعة المنتج (مش تحذير موحد للكل) */
+export const STORAGE = {
+  burn:    { ar: "يُحفظ في علبته مغلقاً بإحكام، في مكان جاف وبارد بعيداً عن الشمس والرطوبة.", en: "Keep tightly closed in its box, in a cool, dry place away from sunlight and humidity." },
+  perfume: { ar: "يُحفظ مغلقاً في مكان بارد بعيداً عن الشمس المباشرة والحرارة.", en: "Keep closed in a cool place, away from direct sunlight and heat." },
+  spray:   { ar: "يُحفظ مغلقاً في مكان بارد بعيداً عن الشمس والحرارة.", en: "Keep closed in a cool place, away from sunlight and heat." },
+  oil:     { ar: "تُحفظ الزجاجات مغلقة وقائمة، في مكان بارد بعيداً عن الشمس.", en: "Keep bottles closed and upright, in a cool place away from sunlight." }
+};
+export const WARN = {
+  burn:    { ar: "للتبخير فقط وليس للأكل • استخدمه في مكان جيد التهوية • لا تترك الفحم أو المبخرة مشتعلة دون مراقبة، وضعها على سطح مقاوم للحرارة بعيداً عن الستائر والمواد القابلة للاشتعال • يُحفظ بعيداً عن متناول الأطفال • من لديه ربو أو حساسية في الجهاز التنفسي يستخدمه بحذر.",
+             en: "For burning only — not for consumption • Use in a well-ventilated space • Never leave charcoal or a burner unattended; place it on a heat-resistant surface away from curtains and flammable materials • Keep out of reach of children • Use with care if you have asthma or respiratory sensitivity." },
+  perfume: { ar: "للاستخدام الخارجي فقط • قابل للاشتعال: يُحفظ بعيداً عن الحرارة واللهب • تجنّب ملامسة العينين والبشرة المتهيجة • أوقف الاستخدام إذا ظهر أي تهيج • يُحفظ بعيداً عن متناول الأطفال.",
+             en: "For external use only • Flammable: keep away from heat and flame • Avoid contact with eyes and irritated skin • Discontinue use if irritation occurs • Keep out of reach of children." },
+  spray:   { ar: "للمفارش والأقمشة والجو فقط — لا يُرش على الجلد أو باتجاه الوجه • جرّبه أولاً على جزء غير ظاهر من القماش • لا يُرش قرب مصدر حرارة أو لهب • يُحفظ بعيداً عن متناول الأطفال والحيوانات الأليفة.",
+             en: "For fabrics, linens and rooms only — do not spray on skin or towards the face • Test on a hidden area of fabric first • Do not spray near heat or flame • Keep out of reach of children and pets." },
+  oil:     { ar: "للاستخدام الخارجي فقط • جرّب كمية صغيرة على جزء من الجلد أولاً • تجنّب ملامسة العينين • قد يترك أثراً على الأقمشة الفاتحة • يُحفظ بعيداً عن متناول الأطفال.",
+             en: "For external use only • Patch-test a small amount on skin first • Avoid contact with eyes • May mark light-coloured fabrics • Keep out of reach of children." }
 };
 export const TYPE_NAME = {
   burn: { ar: "للتبخير", en: "For burning (bakhoor)" }, perfume: { ar: "عطور شخصية", en: "Personal perfume" },

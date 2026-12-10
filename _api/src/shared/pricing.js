@@ -98,10 +98,13 @@ export function suggestions(cart, code, lang = "ar") {
     return price(c, code, lang);
   };
   const pool = r.units.filter(u => !u.used && !u.bundle);
-  // 1) إكمال عرض كمية (مثلاً مرش ثالث)
-  for (const s of SETS) {
+  // 1) إكمال عرض كمية (مثلاً مرش ثالث أو علبة شوكليت تانية) — اقتراح واحد لكل منتج: الأقرب للاكتمال
+  const seen = new Set();
+  for (const s of [...SETS].sort((a, b) => a.n - b.n)) {
+    if (seen.has(s.id)) continue;
     const have = pool.filter(u => u.id === s.id).length % s.n;
     if (have) {
+      seen.add(s.id);
       const need = s.n - have;
       const adds = Array.from({ length: need }, () => ({ id: s.id, opt: P(s.id).variants ? P(s.id).variants[0] : "" }));
       const after = sim(adds);

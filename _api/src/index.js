@@ -185,6 +185,48 @@ async function feedHandler(req, env, ctx, url) {
   return res;
 }
 
+/* ===== الشكاوى وطلبات الاسترجاع/الاستبدال ===== */
+const okOrigin = o => !o || ORIGINS.includes(o) || /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(o);
+async function sha(s) { const d = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(s)); return [...new Uint8Array(d)].slice(0, 12).map(b => b.toString(16).padStart(2, "0")).join(""); }
+export function validateTicket(b) {
+  if (!b || typeof b !== "object") return { error: "bad_json" };
+  if (str(b.website, 100)) return { error: "spam" };                       // حقل مخفي: البوتات بس تعبيه
+  const kind = ["complaint", "return", "exchange", "inquiry"].includes(b.kind) ? b.kind : null; if (!kind) return { error: "bad_kind" };
+  const name = str(b.name, 80); if (name.length < 2) return { error: "bad_name" };
+  const phone = normPhone(b.phone); if (!phone) return { error: "bad_phone" };
+  const email = str(b.email, 120); if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) return { error: "bad_email" };
+  const order_no = str(b.order_no, 20).toUpperCase(); if (order_no && !/^SLV-\d{6}-[A-Z0-9]{4}$/.test(order_no)) return { error: "bad_order_no" };
+  const message = str(b.message, 2000); if (message.length < 10) return { error: "bad_message" };
+  if ((kind === "return" || kind === "exchange") && !order_no) return { error: "order_required" };
+  return { ticket: { kind, name, phone, email, order_no, message, lang: b.lang === "en" ? "en" : "ar" } };
+}
+async function ticketHandler(req, env, origin, url) {
+  if (!okOrigin(origin)) return json({ ok: false, error: "origin" }, 403, origin);
+  const ip = req.headers.get("CF-Connecting-IP") || "?";
+  if (limited("tk:" + ip, Date.now(), 10)) return json({ ok: false, error: "rate_limited" }, 429, origin);
+  let body; try { body = JSON.parse((await req.text()).slice(0, 8000)); } catch { return json({ ok: false, error: "bad_json" }, 400, origin); }
+  if (!env.SUPABASE_URL || !env.SUPABASE_SECRET_KEY) return json({ ok: false, error: "not_configured" }, 503, origin);
+  try {
+    if (url.pathname === "/api/orders/status") {
+      const phone = normPhone(body.phone), no = str(body.order_no, 20).toUpperCase();
+      if (!phone || !/^SLV-\d{6}-[A-Z0-9]{4}$/.test(no)) return json({ ok: false, error: "not_found" }, 200, origin);
+      return json(await rpc(env, "order_public_status", { p_no: no, p_phone: phone }), 200, origin);
+    }
+    if (url.pathname === "/api/tickets/status") {
+      const phone = normPhone(body.phone), ref = str(body.ref, 24);
+      if (!phone || !ref) return json({ ok: false, error: "not_found" }, 200, origin);
+      return json(await rpc(env, "ticket_status", { p_ref: ref, p_phone: phone }), 200, origin);
+    }
+    const v = validateTicket(body);
+    if (v.error) return json({ ok: v.error === "spam", error: v.error === "spam" ? undefined : v.error }, v.error === "spam" ? 200 : 400, origin);
+    const out = await rpc(env, "create_ticket", { p: { ...v.ticket, ip_hash: await sha(ip + "|slv") } });
+    return json({ ok: true, ref: out.ref }, 200, origin);
+  } catch (e) {
+    if (String(e).includes("rate_limited")) return json({ ok: false, error: "rate_limited" }, 429, origin);
+    console.log("ticket failed", String(e).slice(0, 200)); return json({ ok: false, error: "db_error" }, 502, origin);
+  }
+}
+
 function limited(ip, now = Date.now(), max = LIMIT.n) {
   const a = (hits.get(ip) || []).filter(t => now - t < LIMIT.ms);
   if (a.length >= max) { hits.set(ip, a); return true; }
@@ -209,6 +251,7 @@ export default {
     }
     if (url.pathname === "/api/track" && req.method === "POST") return trackHandler(req, env, ctx, origin);
     if (/^\/feeds\/(meta|snap|tiktok)\.csv$/.test(url.pathname) && req.method === "GET") return feedHandler(req, env, ctx, url);
+    if (["/api/tickets", "/api/tickets/status", "/api/orders/status"].includes(url.pathname) && req.method === "POST") return ticketHandler(req, env, origin, url);
     if (url.pathname.startsWith("/api/admin/") && req.method === "POST") {
       if (origin && !ORIGINS.includes(origin) && !/^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(origin)) return json({ ok: false, error: "origin" }, 403, origin);
       if (limited("adm:" + (req.headers.get("CF-Connecting-IP") || "?"))) return json({ ok: false, error: "rate_limited" }, 429, origin);
