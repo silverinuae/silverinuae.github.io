@@ -55,7 +55,7 @@ jobs:
           set -o pipefail
           fail() { echo "$1" | tail -6 | while IFS= read -r l; do echo "::error::$l"; done; exit 1; }
           mkdir -p r && gpg --batch --pinentry-mode loopback --passphrase "$BACKUP_KEY" -d silverin-db-$TS.tar.gz.gpg | tar -C r -xzf -
-          out=$(psql -v ON_ERROR_STOP=1 -q -f _db/restore_shim.sql 2>&1) || fail "$out"
+          out=$(psql -v ON_ERROR_STOP=1 -q -c "drop schema public cascade" -f _db/restore_shim.sql 2>&1) || fail "$out"
           out=$(pg_restore -d postgres --no-owner --exit-on-error r/public.dump 2>&1) || fail "$out"
           got=$(psql -qtAc "select json_build_object('orders',(select count(*) from orders),'customers',(select count(*) from customers),'products',(select count(*) from products),'staff',(select count(*) from staff),'audit',(select count(*) from audit_log),'ledger',(select count(*) from stock_ledger))")
           echo "::notice::restored_counts=$got"
