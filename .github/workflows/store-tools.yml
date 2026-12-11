@@ -1,0 +1,128 @@
+# أدوات المتجر للمساعد (Claude) — كل أداة لشغلة واحدة واضحة، وافق عليها المالك
+# - تشتغل يدوياً فقط (workflow_dispatch) بمدخلات صريحة، ولا تشتغل لحالها
+# - كل تعديل ينكتب في سجل التدقيق باسم الموظف «Claude (مساعد)» (نفس معرف أداة الطلبات)
+# - باسورد القاعدة من أسرار GitHub وما يظهر في أي سجل
+# - المستودع عام: السجلات ما فيها أي بيانات عملاء
+# الأدوات:
+#   المخزون: stock_view (كل الأصناف) • stock_low (اللي قربت تخلص) • stock_set (يحدد الكمية الفعلية لصنف مع السبب) • stock_threshold (حد التنبيه لصنف)
+name: store-tools
+on:
+  workflow_dispatch:
+    inputs:
+      action:
+        description: "stock_view • stock_low • stock_set • stock_threshold"
+        type: choice
+        options: [stock_view, stock_low, stock_set, stock_threshold]
+        default: stock_view
+      sku:
+        description: "الصنف (مثل oud-dahn أو spray:Blossom أو luban:kilo)"
+        required: false
+      qty:
+        description: "stock_set: الكمية الفعلية الموجودة • stock_threshold: حد التنبيه"
+        required: false
+      reason:
+        description: "سبب التعديل (إجباري لـ stock_set)"
+        required: false
+concurrency: { group: store-tools, cancel-in-progress: false }
+permissions: { contents: read }
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    env:
+      PGHOST: aws-0-ap-south-1.pooler.supabase.com
+      PGPORT: "5432"
+      PGDATABASE: postgres
+      PGUSER: postgres.scitpkarcrhhpzkgfgdv
+      PGSSLMODE: require
+      PGPASSWORD: ${{ secrets.SUPABASE_DB_PASSWORD }}
+      ACTION: ${{ inputs.action }}
+      SKU: ${{ inputs.sku }}
+      QTY: ${{ inputs.qty }}
+      REASON: ${{ inputs.reason }}
+      CLAUDE_STAFF_ID: 7c1a0d2e-5b3f-4e8a-9c6d-c1a0de000001
+    steps:
+      - name: التحقق من المدخلات
+        run: |
+          test -n "$PGPASSWORD" || { echo "::error::السر SUPABASE_DB_PASSWORD مو موجود"; exit 1; }
+          case "$ACTION" in
+            stock_set|stock_threshold)
+              [[ "$SKU" =~ ^[A-Za-z0-9:_\ -]{2,60}$ ]] || { echo "::error::الصنف غير صحيح"; exit 1; }
+              [[ "$QTY" =~ ^[0-9]{1,6}$ ]] || { echo "::error::الكمية لازم رقم صحيح 0 أو أكثر"; exit 1; } ;;
+          esac
+          if [ "$ACTION" = "stock_set" ] && [ -z "$(printf '%s' "$REASON" | tr -d '[:space:]')" ]; then echo "::error::اكتب سبب التعديل"; exit 1; fi
+
+      - name: المخزون
+        if: inputs.action == 'stock_view' || inputs.action == 'stock_low'
+        run: |
+          psql -v ON_ERROR_STOP=1 -qtA -v a="$ACTION" <<'SQL' | while IFS= read -r l; do echo "::notice::$l"; done
+          select format('%s | %s | on_hand=%s reserved=%s available=%s low_at=%s track=%s%s',
+                 s.sku, p.name_ar || coalesce(' / ' || o.name_ar, ''), s.on_hand, s.reserved, s.on_hand - s.reserved, s.low_threshold, s.track,
+                 case when s.track and s.on_hand - s.reserved <= s.low_threshold then ' LOW' else '' end)
+          from stock_items s join products p on p.id = s.product_id
+          left join product_options o on o.product_id = s.product_id and o.key = s.option_key
+          where :'a' = 'stock_view' or (s.track and s.on_hand - s.reserved <= s.low_threshold)
+          order by p.sort, s.sku;
+          select 'count=' || count(*) || ' low=' || count(*) filter (where track and on_hand - reserved <= low_threshold) || ' untracked=' || count(*) filter (where not track) from stock_items;
+          SQL
+
+      - name: تحديد الكمية الفعلية
+        if: inputs.action == 'stock_set'
+        run: |
+          set -o pipefail
+          if ! out=$(psql -v ON_ERROR_STOP=1 -qtA -v sku="$SKU" -v q="$QTY" -v note="$REASON" -v sid="$CLAUDE_STAFF_ID" <<'SQL' 2>&1
+          begin;
+          insert into staff(id, name, email, role_id, active) values (:'sid', 'Claude (مساعد)', null, 'fulfillment', true) on conflict (id) do nothing;
+          select set_config('request.jwt.claims', json_build_object('sub', :'sid', 'role', 'authenticated', 'aal', 'aal2')::text, true);
+          select set_config('request.jwt.claim.sub', :'sid', true);
+          select set_config('x.sku', :'sku', true), set_config('x.q', :'q', true), set_config('x.note', 'Claude: ' || trim(:'note'), true);
+          do $$
+          declare b stock_items; a stock_items; d int;
+          begin
+            select * into b from stock_items where sku = current_setting('x.sku') for update;
+            if not found then raise exception 'not_found: sku'; end if;
+            d := current_setting('x.q')::int - b.on_hand;
+            perform set_config('x.old', b.on_hand::text, true);
+            update stock_items set on_hand = on_hand + d, track = true, updated_at = now() where sku = b.sku returning * into a;
+            if d <> 0 then
+              insert into stock_ledger(sku, field, delta, reason, staff_id, note) values (b.sku, 'on_hand', d, 'manual', auth.uid(), current_setting('x.note'));
+            end if;
+            perform log_audit('stock.adjust', 'stock', b.sku, to_jsonb(b), to_jsonb(a));
+          end $$;
+          select format('result=%s on_hand %s -> %s reserved=%s available=%s', sku, current_setting('x.old'), on_hand, reserved, on_hand - reserved) from stock_items where sku = :'sku';
+          commit;
+          SQL
+          ); then
+            echo "$out" | grep -E 'ERROR|not_found' | head -3 | sed -E 's/^/::error::/'
+            exit 1
+          fi
+          echo "$out" | grep 'result=' | while IFS= read -r l; do echo "::notice::$l"; done
+          psql -qtA -v sku="$SKU" <<'SQL' | while IFS= read -r l; do echo "::notice::$l"; done
+          select format('ledger %s %s %s %s', to_char(created_at at time zone 'Asia/Dubai', 'MM-DD HH24:MI'), field, delta, coalesce(note, reason)) from stock_ledger where sku = :'sku' order by id desc limit 3;
+          SQL
+
+      - name: حد التنبيه
+        if: inputs.action == 'stock_threshold'
+        run: |
+          set -o pipefail
+          if ! out=$(psql -v ON_ERROR_STOP=1 -qtA -v sku="$SKU" -v q="$QTY" -v sid="$CLAUDE_STAFF_ID" <<'SQL' 2>&1
+          begin;
+          insert into staff(id, name, email, role_id, active) values (:'sid', 'Claude (مساعد)', null, 'fulfillment', true) on conflict (id) do nothing;
+          select set_config('request.jwt.claims', json_build_object('sub', :'sid', 'role', 'authenticated', 'aal', 'aal2')::text, true);
+          select set_config('request.jwt.claim.sub', :'sid', true);
+          select set_config('x.sku', :'sku', true), set_config('x.q', :'q', true);
+          do $$
+          declare b stock_items;
+          begin
+            select * into b from stock_items where sku = current_setting('x.sku') for update;
+            if not found then raise exception 'not_found: sku'; end if;
+            update stock_items set low_threshold = current_setting('x.q')::int, updated_at = now() where sku = b.sku;
+            perform log_audit('stock.threshold', 'stock', b.sku, jsonb_build_object('low_threshold', b.low_threshold), jsonb_build_object('low_threshold', current_setting('x.q')::int));
+          end $$;
+          select format('result=%s low_threshold=%s available=%s', sku, low_threshold, on_hand - reserved) from stock_items where sku = :'sku';
+          commit;
+          SQL
+          ); then
+            echo "$out" | grep -E 'ERROR|not_found' | head -3 | sed -E 's/^/::error::/'
+            exit 1
+          fi
+          echo "$out" | grep 'result=' | while IFS= read -r l; do echo "::notice::$l"; done
