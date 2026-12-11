@@ -55,13 +55,12 @@ jobs:
         if: inputs.action == 'stock_view' || inputs.action == 'stock_low'
         run: |
           psql -v ON_ERROR_STOP=1 -qtA -v a="$ACTION" <<'SQL' | while IFS= read -r l; do echo "::notice::$l"; done
-          select format('%s | %s | on_hand=%s reserved=%s available=%s low_at=%s track=%s%s',
+          select coalesce(string_agg(format('%s | %s | on_hand=%s reserved=%s available=%s low_at=%s track=%s%s',
                  s.sku, p.name_ar || coalesce(' / ' || o.name_ar, ''), s.on_hand, s.reserved, s.on_hand - s.reserved, s.low_threshold, s.track,
-                 case when s.track and s.on_hand - s.reserved <= s.low_threshold then ' LOW' else '' end)
+                 case when s.track and s.on_hand - s.reserved <= s.low_threshold then ' LOW' else '' end), '%0A' order by p.sort, s.sku), 'none')
           from stock_items s join products p on p.id = s.product_id
           left join product_options o on o.product_id = s.product_id and o.key = s.option_key
-          where :'a' = 'stock_view' or (s.track and s.on_hand - s.reserved <= s.low_threshold)
-          order by p.sort, s.sku;
+          where :'a' = 'stock_view' or (s.track and s.on_hand - s.reserved <= s.low_threshold);
           select 'count=' || count(*) || ' low=' || count(*) filter (where track and on_hand - reserved <= low_threshold) || ' untracked=' || count(*) filter (where not track) from stock_items;
           SQL
 
@@ -97,7 +96,7 @@ jobs:
           fi
           echo "$out" | grep 'result=' | while IFS= read -r l; do echo "::notice::$l"; done
           psql -qtA -v sku="$SKU" <<'SQL' | while IFS= read -r l; do echo "::notice::$l"; done
-          select format('ledger %s %s %s %s', to_char(created_at at time zone 'Asia/Dubai', 'MM-DD HH24:MI'), field, delta, coalesce(note, reason)) from stock_ledger where sku = :'sku' order by id desc limit 3;
+          select 'ledger ' || string_agg(format('%s %s %s %s', to_char(created_at at time zone 'Asia/Dubai', 'MM-DD HH24:MI'), field, delta, coalesce(note, reason)), '%0A' order by id desc) from (select * from stock_ledger where sku = :'sku' order by id desc limit 3) l;
           SQL
 
       - name: حد التنبيه
