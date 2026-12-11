@@ -32,13 +32,16 @@ export function invoiceHTML(inv) {
   const lines = Array.isArray(pr.inv) && pr.inv.length ? pr.inv : invoiceLines(s.items || [], "ar");
   const date = s.inv_date ? String(s.inv_date).slice(0, 10).split("-").reverse().join("/") : new Date(s.created_at || inv.issued_at).toLocaleDateString("en-GB", { timeZone: "Asia/Dubai" });
   const void_ = inv.status === "cancelled" || inv.status === "returned";
-  const total = Number(s.total) || 0, paid = Math.min(total, Math.max(Number(inv.paid) || 0, inv.payment_status === "paid" || inv.payment_status === "refunded" ? total : 0)), bal = void_ ? 0 : Math.max(total - paid, 0);
-  const chip = void_ ? `<span class="chip x">${esc((ST[inv.status] || [inv.status])[0])}</span>` : paid >= total && total > 0 ? `<span class="chip ok">مدفوعة</span>` : `<span class="chip">غير مدفوعة</span>`;
+  // نوع الفاتورة: بيع (الافتراضي) / استبدال / استرجاع — الاسترجاع ما فيه مبلغ مطلوب من العميل
+  const OT = { exchange: ["فاتورة استبدال", "EXCHANGE INVOICE"], return: ["فاتورة استرجاع", "RETURN INVOICE"] };
+  const [ttl, ttlEn] = OT[inv.order_type] || ["فاتورة مبيعات", "SALES INVOICE"], rtn = inv.order_type === "return";
+  const total = Number(s.total) || 0, paid = Math.min(total, Math.max(Number(inv.paid) || 0, inv.payment_status === "paid" || inv.payment_status === "refunded" ? total : 0)), bal = void_ || rtn ? 0 : Math.max(total - paid, 0);
+  const chip = rtn && !void_ ? `<span class="chip">${esc(ttl)}</span>` : void_ ? `<span class="chip x">${esc((ST[inv.status] || [inv.status])[0])}</span>` : paid >= total && total > 0 ? `<span class="chip ok">مدفوعة</span>` : `<span class="chip">غير مدفوعة</span>`;
   const discTot = (pr.lines || []).reduce((a, x) => a + Number(x.v || 0), 0);
   const note = inv.note || s.note || "";
   const pms = [["cod", "كاش"], ["bank", "تحويل بنكي"], ["link", "رابط زينة"]];
   return `<!DOCTYPE html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow">
-<title>فاتورة ${esc(inv.invoice_no)} — Silverin Perfumes</title>
+<title>${esc(ttl.split(" ")[0])} ${esc(inv.invoice_no)} — Silverin Perfumes</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700&family=Cormorant+Garamond:wght@600;700&display=swap" rel="stylesheet" crossorigin="anonymous">
 <style>
 :root{--b1:#06194a;--b2:#0d3b9e;--b3:#2f6bff;--sil:#c5cad3;--line:#dde1e8;--ink:#0f1b3d;--mute:#4a5468;--soft:#f4f6fb}
@@ -78,7 +81,7 @@ td{border-bottom:1px solid var(--line);padding:9px 6px;text-align:center}td.d{te
 </style></head><body>
 <div class="bar"><button id="img">حفظ الفاتورة كصورة</button><button class="alt" onclick="print()">طباعة / PDF</button></div>
 <div class="page">
-<div class="head"><img src="${LOGO}" alt="Silverin Perfumes"><div class="ttl"><h1>فاتورة مبيعات</h1><small>SALES INVOICE</small>
+<div class="head"><img src="${LOGO}" alt="Silverin Perfumes"><div class="ttl"><h1>${esc(ttl)}</h1><small>${esc(ttlEn)}</small>
  <div class="due"><span>المتبقي للدفع · Balance Due</span><b>${money(bal)} AED</b></div></div></div>
 <div class="body">
 <img class="wm" src="${LOGO}" alt="">
