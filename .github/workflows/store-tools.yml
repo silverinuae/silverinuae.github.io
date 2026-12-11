@@ -260,7 +260,7 @@ jobs:
       - name: سجل تدقيق الأكواد
         if: steps.edit.outcome == 'success' && (inputs.action == 'code_add' || inputs.action == 'code_disable') && env.DRY != 'true'
         run: |
-          psql -v ON_ERROR_STOP=1 -qtA -v a="$ACTION" -v c="$CODE" -v t="$CTYPE" -v v="$CVAL" -v m="$CMIN" -v e="$CEXP" -v sid="$CLAUDE_STAFF_ID" <<'SQL' | while IFS= read -r l; do echo "::notice::$l"; done
+          psql -v ON_ERROR_STOP=1 -qtA -v a="$ACTION" -v c="$CODE" -v t="$CTYPE" -v v="$CVAL" -v m="$CMIN" -v e="$CEXP" -v sid="$CLAUDE_STAFF_ID" <<'SQL' | grep 'result=' | while IFS= read -r l; do echo "::notice::$l"; done
           begin;
           insert into staff(id, name, email, role_id, active) values (:'sid', 'Claude (مساعد)', null, 'fulfillment', true) on conflict (id) do nothing;
           select set_config('request.jwt.claims', json_build_object('sub', :'sid', 'role', 'authenticated', 'aal', 'aal2')::text, true);
