@@ -96,9 +96,10 @@ jobs:
         if: inputs.action == 'list'
         run: |
           psql -v ON_ERROR_STOP=1 -qtA -v f="$FLT" <<'SQL' | while IFS= read -r l; do echo "::notice::$l"; done
-          select format('%s | %s | %s AED | pay=%s/%s | items=%s | %s',
-                 o.order_no, o.status, o.total, o.payment_method, o.payment_status,
+          select format('%s | %s | %s AED | pay=%s/%s paid=%s | %s/%s | items=%s | lines=%s | %s',
+                 o.order_no, o.status, o.total, o.payment_method, o.payment_status, o.paid, coalesce(o.kind::text,'-'), o.order_type,
                  (select string_agg((x->>'id') || coalesce(':' || nullif(x->>'opt',''), '') || ' x' || (x->>'qty'), ', ') from jsonb_array_elements(o.items) x),
+                 (select string_agg(coalesce(x->>'d','?') || coalesce(' [' || nullif(x->>'pid','') || ']', ' [-]') || ' x' || (x->>'q'), ', ') from jsonb_array_elements(coalesce(o.pricing->'inv','[]')) x),
                  to_char(o.created_at at time zone 'Asia/Dubai', 'MM-DD HH24:MI'))
           from orders o
           where :'f' = 'all' or o.status::text = :'f'
