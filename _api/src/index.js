@@ -55,7 +55,8 @@ export function validate(body, req) {
     if ((bundle || (!o.variants && !o.sizes)) && opt) return { error: "bad_option:" + id };
     items.push({ id, opt, qty, bundle });
   }
-  const code = str(body.code, 30).toUpperCase();
+  // تنظيف الكود: أرقام عربية → إنجليزية، وحذف المسافات والرموز المخفية اللي تنسخ مع الكود من واتساب
+  const code = (typeof body.code === "string" ? body.code : "").replace(/[\u0660-\u0669]/g, c => c.charCodeAt(0) - 1632).replace(/[\u06F0-\u06F9]/g, c => c.charCodeAt(0) - 1776).replace(/[^A-Za-z0-9]/g, "").slice(0, 30).toUpperCase();
   const r = price(items, CODES[code] ? code : "", lang);           // السعر يتحسب هنا من جديد
   const gift = body.gift && body.gift.on ? {
     on: true, occ: str(body.gift.occ, 30), msg: str(body.gift.msg, 400), hide: !!body.gift.hide,
