@@ -3,15 +3,16 @@
 # - تستخدم باسورد القاعدة من أسرار GitHub (SUPABASE_DB_PASSWORD) وما يظهر في أي سجل
 # - تغيير الحالة يمر بنفس دالة لوحة التحكم set_order_status (نفس الانتقالات المسموحة، خصم المخزون، حدث Meta، سجل التدقيق)
 #   باسم موظف خاص «Claude (مساعد)» بدور مسؤول تجهيز الطلبات، بدون حساب دخول
+# - تغيير الدفع يمر بدالة اللوحة set_payment_status (نفس صلاحية تحديث الطلبات)
 # - المستودع عام: السجلات ما فيها اسم العميل ولا رقمه ولا عنوانه أبداً
 name: orders
 on:
   workflow_dispatch:
     inputs:
       action:
-        description: "list = آخر الطلبات • show = طلب واحد • set_status = تغيير الحالة"
+        description: "list = آخر الطلبات • show = طلب واحد • set_status = تغيير الحالة • set_payment = تغيير حالة الدفع"
         type: choice
-        options: [list, show, set_status]
+        options: [list, show, set_status, set_payment]
         default: list
       order_no:
         description: "رقم الطلب (مثل SLV-261211-ABCD) — لـ show و set_status"
@@ -20,6 +21,11 @@ on:
         description: "الحالة الجديدة — لـ set_status فقط"
         type: choice
         options: ["-", confirmed, preparing, ready, shipped, delivered, cancelled, returned, pending]
+        default: "-"
+      payment:
+        description: "حالة الدفع الجديدة — لـ set_payment فقط"
+        type: choice
+        options: ["-", paid, unpaid, refunded]
         default: "-"
       note:
         description: "ملاحظة داخلية مع التغيير (اختياري)"
@@ -44,6 +50,7 @@ jobs:
       ACTION: ${{ inputs.action }}
       ORDER_NO: ${{ inputs.order_no }}
       NEW_STATUS: ${{ inputs.status }}
+      NEW_PAY: ${{ inputs.payment }}
       NOTE: ${{ inputs.note }}
       FILTER: ${{ inputs.filter }}
       # موظف «Claude (مساعد)» — معرف ثابت بدون حساب دخول
@@ -57,6 +64,7 @@ jobs:
             [[ "$ORDER_NO" =~ ^[A-Z0-9-]{4,40}$ ]] || { echo "::error::رقم الطلب غير صحيح"; exit 1; }
           fi
           if [ "$ACTION" = "set_status" ] && [ "$NEW_STATUS" = "-" ]; then echo "::error::اختر الحالة الجديدة"; exit 1; fi
+          if [ "$ACTION" = "set_payment" ] && [ "$NEW_PAY" = "-" ]; then echo "::error::اختر حالة الدفع"; exit 1; fi
           [[ "$FILTER" =~ ^(all|new|pending|confirmed|preparing|ready|shipped|delivered|cancelled|returned)$ ]] || FILTER=all
           echo "ONO=$ORDER_NO" >> $GITHUB_ENV
           echo "FLT=$FILTER" >> $GITHUB_ENV
@@ -75,7 +83,7 @@ jobs:
           SQL
 
       - name: عرض الطلب
-        if: inputs.action == 'show' || inputs.action == 'set_status'
+        if: inputs.action != 'list'
         run: |
           out=$(psql -v ON_ERROR_STOP=1 -qtA -v no="$ONO" <<'SQL'
           select format('order=%s status=%s total=%s subtotal=%s discount=%s shipping=%s pay=%s/%s source=%s kind=%s inv=%s created=%s next=%s',
@@ -115,6 +123,30 @@ jobs:
           echo "$out" | grep 'result=' | while IFS= read -r l; do echo "::notice::$l"; done
           now=$(psql -qtA -v no="$ONO" <<'SQL'
           select order_no || ' status=' || status || ' pay=' || payment_status from orders where order_no = :'no';
+          SQL
+          )
+          echo "::notice::now=$now"
+
+      - name: تغيير حالة الدفع
+        if: inputs.action == 'set_payment'
+        run: |
+          set -o pipefail
+          if ! out=$(psql -v ON_ERROR_STOP=1 -qtA -v no="$ONO" -v pay="$NEW_PAY" -v sid="$CLAUDE_STAFF_ID" <<'SQL' 2>&1
+          begin;
+          insert into staff(id, name, email, role_id, active) values (:'sid', 'Claude (مساعد)', null, 'fulfillment', true)
+          on conflict (id) do nothing;
+          select set_config('request.jwt.claims', json_build_object('sub', :'sid', 'role', 'authenticated', 'aal', 'aal2')::text, true);
+          select set_config('request.jwt.claim.sub', :'sid', true);
+          select 'result=' || set_payment_status((select id from orders where order_no = :'no'), :'pay')::text;
+          commit;
+          SQL
+          ); then
+            echo "$out" | grep -E 'ERROR|forbidden|bad_payment|not_found' | head -3 | sed -E 's/^/::error::/'
+            exit 1
+          fi
+          echo "$out" | grep 'result=' | while IFS= read -r l; do echo "::notice::$l"; done
+          now=$(psql -qtA -v no="$ONO" <<'SQL'
+          select order_no || ' status=' || status || ' pay=' || payment_method || '/' || payment_status || ' paid=' || paid || '/' || total from orders where order_no = :'no';
           SQL
           )
           echo "::notice::now=$now"
