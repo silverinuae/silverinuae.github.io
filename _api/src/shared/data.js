@@ -47,6 +47,7 @@ export const CONFIG = {
 
 /* أكواد يدوية — لا تتجمع مع الخصم التلقائي ولا مع بعض: النظام يطبّق الأفضل للعميل */
 export const CODES = {
+  CLTEST1: { type: "pct", v: 1, min: 0, exp: "2026-12-11", ar: "خصم 1% حتى 2026-12-11", en: "1% off until 2026-12-11" }, // أضافه Claude بطلب المالك
   VIP50:    { type: "amt", v: 50, min: 500, ar: "50 درهم خصم للطلبات من 500 درهم",        en: "AED 50 off orders from AED 500" },
   SILVER10VIP: { type: "pct", v: 10, min: 0, ar: "خصم 10% للزباين المميزين", en: "10% off for valued customers" } // كود خاص يعطيه المالك بنفسه — لا يظهر في الصفحات
 };
