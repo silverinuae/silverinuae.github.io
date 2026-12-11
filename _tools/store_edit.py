@@ -103,7 +103,8 @@ def static_update(slug, old, new):
 def view():
     d = rd(DATA)
     rows = []
-    for m in re.finditer(r'\{ id: "([^"]+)", slug: "([^"]+)",[^\n]*\n\s*price: ([0-9.]+)', d):
+    prod = d[d.index("export const PRODUCTS"):d.index("export const BUNDLES")]
+    for m in re.finditer(r'\{ id: "([^"]+)", slug: "([^"]+)",' + SPAN + r'price: ([0-9.]+)', prod):
         rows.append(f"product {m.group(1)} = {m.group(3)} ({m.group(2)})")
     for m in re.finditer(r'sizes: \[([^\]]*)\]', d):
         for z in re.finditer(r'k: "([^"]+)"[^}]*p: ([0-9.]+)', m.group(1)):
