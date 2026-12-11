@@ -109,8 +109,8 @@ jobs:
         if: inputs.action == 'show' || inputs.action == 'set_status' || inputs.action == 'set_payment'
         run: |
           out=$(psql -v ON_ERROR_STOP=1 -qtA -v no="$ONO" <<'SQL'
-          select format('order=%s status=%s total=%s subtotal=%s discount=%s shipping=%s pay=%s/%s source=%s kind=%s inv=%s created=%s next=%s',
-                 o.order_no, o.status, o.total, o.subtotal, o.discount, o.shipping, o.payment_method, o.payment_status, o.source, coalesce(o.kind::text,'-'),
+          select format('order=%s status=%s total=%s subtotal=%s discount=%s shipping=%s pay=%s/%s source=%s kind=%s type=%s inv=%s created=%s next=%s',
+                 o.order_no, o.status, o.total, o.subtotal, o.discount, o.shipping, o.payment_method, o.payment_status, o.source, coalesce(o.kind::text,'-'), o.order_type,
                  coalesce((select invoice_no from invoices i where i.order_id = o.id), '-'),
                  to_char(o.created_at at time zone 'Asia/Dubai', 'YYYY-MM-DD HH24:MI'),
                  array_to_string(allowed_next(o.status), ','))

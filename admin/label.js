@@ -47,7 +47,9 @@
     "body{font-family:system-ui,-apple-system,'Segoe UI',Tahoma,'Noto Sans Arabic',Arial,sans-serif}",
     ".lbl{width:4in;height:152mm;padding:3mm 4mm;overflow:hidden;display:flex;flex-direction:column;direction:rtl;background:#fff;page-break-after:always;break-after:page}",
     ".lbl:last-child{page-break-after:auto;break-after:auto}",
-    ".hd,.ord,.pay,.ft{flex:none}",
+    ".hd,.ord,.pay,.ft,.typ{flex:none}",
+    ".typ{background:#000;color:#fff;text-align:center;font-size:14pt;font-weight:800;line-height:1.25;padding:1mm 0;margin-top:1.5mm}",
+    ".typ small{display:block;font-size:8.5pt;letter-spacing:1px;direction:ltr}",
     ".hd{display:flex;align-items:center;justify-content:space-between;gap:3mm;border-bottom:.6mm solid #000;padding-bottom:1.5mm}",
     ".hd img{height:14mm;width:auto;filter:grayscale(1) contrast(4)}",
     ".snd{font-size:8.5pt;line-height:1.35;text-align:left;direction:ltr}",
@@ -76,20 +78,26 @@
     "@media print{.bar{display:none!important}body{padding:0}}"
   ].join("");
 
+  // نوع الفاتورة: بيع (بدون عنوان) / استبدال / استرجاع
+  var OT = { exchange: { ar: "فاتورة استبدال", en: "EXCHANGE", s: "استبدال", se: "Exchange" }, "return": { ar: "فاتورة استرجاع", en: "RETURN", s: "استرجاع", se: "Return" } };
+  window.slvOT = function (t) { return OT[t] || null; };
+
   function one(o) {
     var items = o.items || [];
     var count = items.reduce(function (a, it) { return a + (Number(it.q) || 0); }, 0);
     var shown = items.slice(0, 4).map(function (it) { return "<li>" + esc(it.n) + " &times; " + esc(it.q) + "</li>"; }).join("");
     if (items.length > 4) shown += "<li>+ " + (items.length - 4) + " أخرى</li>";
-    var cod = o.pm === "cod" && o.ps !== "paid" && o.ps !== "refunded";
+    var cod = o.type !== "return" && Number(o.total) > 0 && o.pm === "cod" && o.ps !== "paid" && o.ps !== "refunded";
     var pay = cod
       ? '<div class="pay cod">المبلغ المطلوب عند الاستلام<div class="amt">' + esc(money(o.total)) + ' درهم</div><div style="font-size:9pt;direction:ltr">COD: AED ' + esc(money(o.total)) + "</div></div>"
       : o.ps === "paid"
         ? '<div class="pay">مدفوع &middot; لا يوجد مبلغ للتحصيل<div style="font-size:9pt;direction:ltr">PAID &middot; Do not collect</div></div>'
         : '<div class="pay">لا يوجد مبلغ للتحصيل<div style="font-size:9pt;direction:ltr">Do not collect</div></div>';
     var logo = location.origin + "/assets/logo-dark.png";
+    var ty = OT[o.type];
     return '<div class="lbl">' +
       '<div class="hd"><img class="lg" src="' + esc(logo) + '" alt="Silverin"><div class="snd"><b>SILVERIN PERFUMES</b><br>سيلفرين للعطور<br>+971 50 876 0798<br>silverinperfumes.com</div></div>' +
+      (ty ? '<div class="typ">' + ty.ar + "<small>" + ty.en + "</small></div>" : "") +
       '<div class="ord">' + barcode(o.no) + '<div class="on">' + esc(o.no) + '<span class="dt">' + esc(dateStr(o.at)) + "</span></div></div>" +
       '<div class="to"><div class="cap">المستلم / Ship to' + (o.gift ? '<span class="gf">هدية</span>' : "") + "</div>" +
       '<div class="nm">' + esc(o.name) + '</div><div class="ph"><bdi dir="ltr">' + esc(o.phone) + "</bdi></div>" +
@@ -116,7 +124,7 @@
       name: d && g.rn ? g.rn : e.customer_name, phone: d && g.rp ? g.rp : e.phone, gift: d,
       emirate: e.emirate, address: e.address, note: e.customer_note,
       items: (e.items || []).map(function (f) { return { n: nameOf ? nameOf(f) : f.id, q: f.qty }; }),
-      total: e.total, pm: e.payment_method, ps: e.payment_status
+      total: e.total, pm: e.payment_method, ps: e.payment_status, type: e.order_type
     };
   };
 
