@@ -237,4 +237,56 @@
     if (!d || !d.lines) return;
     show(pickHtml(d));
   };
+
+  /* ===== Bulk status / payment change for selected orders =====
+     Uses the same per-order RPCs as the order page, one order at a time.
+     A target that is several steps ahead is reached through the allowed steps (flow),
+     never passing through cancelled/returned. Orders that can't reach it are skipped. */
+  function route(flow, from, to) {
+    if (from === to) return [];
+    var seen = {}, q = [[from]];
+    seen[from] = 1;
+    while (q.length) {
+      var path = q.shift(), last = path[path.length - 1];
+      var nx = flow[last] || [];
+      for (var i = 0; i < nx.length; i++) {
+        var n = nx[i];
+        if (seen[n]) continue;
+        if (n === to) return path.slice(1).concat(n);
+        if (n === "cancelled" || n === "returned") continue;
+        seen[n] = 1; q.push(path.concat(n));
+      }
+    }
+    return null;
+  }
+  window.slvRoute = route;
+
+  window.slvBulkStatus = async function (o) {
+    var rows = await o.fetch(o.ids), byId = {}, res = { ok: [], skipped: [], failed: [] };
+    rows.forEach(function (r) { byId[r.id] = r; });
+    var list = o.ids.map(function (id) { return byId[id]; }).filter(Boolean);
+    for (var k = 0; k < list.length; k++) {
+      var r = list[k], did = false, err = null, skip = null;
+      if (o.onProgress) o.onProgress(k + 1, list.length, r.order_no);
+      if (o.target && r.status !== o.target) {
+        var path = route(o.flow, r.status, o.target);
+        if (!path) skip = { why: "no_path", from: r.status };
+        else {
+          for (var j = 0; j < path.length; j++) {
+            var x = await o.setStatus(r.id, path[j], j === path.length - 1 ? o.note : null);
+            if (x && x.error) { err = x.error; break; }
+            did = true;
+          }
+        }
+      } else if (o.target) skip = { why: "same" };
+      if (!err && !(skip && skip.why === "no_path") && o.pay && r.payment_status !== o.pay) {
+        var y = await o.setPay(r.id, o.pay);
+        if (y && y.error) err = y.error; else did = true;
+      }
+      if (err) res.failed.push({ no: r.order_no, err: err });
+      else if (did) res.ok.push(r.order_no);
+      else res.skipped.push({ no: r.order_no, why: skip ? skip.why : "same", from: skip && skip.from });
+    }
+    return res;
+  };
 })();
