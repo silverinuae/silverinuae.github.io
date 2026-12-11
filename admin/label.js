@@ -132,7 +132,10 @@
   window.slvLabel = function (o) {
     var list = (Array.isArray(o) ? o : [o]).filter(Boolean);
     if (!list.length) return;
-    var html = build(list);
+    show(build(list));
+  };
+
+  function show(html) {
     var w = window.open("", "_blank", "width=520,height=820");
     if (w && w.document) {
       w.document.open(); w.document.write(html); w.document.close();
@@ -152,5 +155,86 @@
       f.contentWindow.focus(); f.contentWindow.print();
       setTimeout(function () { f.remove(); }, 60000);
     });
+  }
+
+  /* ===== Pick list (تقرير المنتجات): total pieces per product for selected orders ===== */
+  // orders: [{order_no, items}], bundleItems: [{bundle_id, product_id, opt, qty}],
+  // nm: {pn(productId), bn(bundleId), on(productId, opt)} name helpers from the admin.
+  window.slvPickData = function (orders, bundleItems, nm) {
+    var comp = {}, lines = {}, bundles = {}, total = 0;
+    (bundleItems || []).forEach(function (r) { (comp[r.bundle_id] = comp[r.bundle_id] || []).push(r); });
+    function add(key, name, q) {
+      if (!lines[key]) lines[key] = { n: name, q: 0 };
+      lines[key].q += q; total += q;
+    }
+    function pname(pid, opt) { return nm.pn(pid) + (opt ? " — " + nm.on(pid, opt) : ""); }
+    (orders || []).forEach(function (o) {
+      (o.items || []).forEach(function (it) {
+        var q = Number(it.qty) || 0, opt = it.opt || "";
+        if (!q) return;
+        if (it.bundle) {
+          var bq = bundles[it.id] = bundles[it.id] || { n: nm.bn(it.id), q: 0 };
+          bq.q += q;
+          var cs = comp[it.id];
+          if (cs && cs.length) {
+            cs.forEach(function (c) { add(c.product_id + ":" + (c.opt || ""), pname(c.product_id, c.opt || ""), q * (Number(c.qty) || 1)); });
+          } else add("b:" + it.id, nm.bn(it.id) + " (عرض)", q);
+        } else add(it.id + ":" + opt, pname(it.id, opt), q);
+      });
+    });
+    var byQ = function (a, b) { return b.q - a.q || String(a.n).localeCompare(String(b.n), "ar"); };
+    return {
+      orders: (orders || []).map(function (o) { return o.order_no; }).sort(),
+      lines: Object.keys(lines).map(function (k) { return lines[k]; }).sort(byQ),
+      bundles: Object.keys(bundles).map(function (k) { return bundles[k]; }).sort(byQ),
+      total: total
+    };
+  };
+
+  var PCSS = [
+    "@page{size:4in 6in;margin:5mm 4mm}",
+    "*{box-sizing:border-box}",
+    "html,body{margin:0;padding:0;background:#fff;color:#000;-webkit-print-color-adjust:exact;print-color-adjust:exact}",
+    "body{font-family:system-ui,-apple-system,'Segoe UI',Tahoma,'Noto Sans Arabic',Arial,sans-serif;direction:rtl}",
+    ".pk{width:100%}",
+    ".ph1{display:flex;justify-content:space-between;align-items:baseline;border-bottom:.8mm solid #000;padding-bottom:1.5mm}",
+    ".ph1 h1{font-size:17pt;margin:0;font-weight:800}",
+    ".ph1 span{font-size:8.5pt;direction:ltr}",
+    ".sm{display:flex;gap:2mm;margin:2mm 0}",
+    ".sm div{flex:1;border:.5mm solid #000;text-align:center;padding:1mm;font-size:9pt;font-weight:700}",
+    ".sm b{display:block;font-size:18pt;line-height:1.1}",
+    "table{width:100%;border-collapse:collapse}",
+    "th{font-size:9pt;text-align:right;border-bottom:.5mm solid #000;padding:1mm 0}",
+    "th.q,td.q{text-align:center;width:17mm}",
+    "td{font-size:13pt;font-weight:700;padding:1.6mm 0;border-bottom:.3mm solid #000;line-height:1.25;vertical-align:middle}",
+    "td.q{font:800 18pt/1 'Courier New',monospace}",
+    "tr{break-inside:avoid;page-break-inside:avoid}",
+    "thead{display:table-header-group}",
+    "h2{font-size:10pt;margin:3mm 0 1mm;border-bottom:.4mm solid #000;padding-bottom:.5mm}",
+    ".bd td{font-size:10pt;font-weight:600;padding:1mm 0}.bd td.q{font-size:12pt}",
+    ".on{font:9pt/1.5 'Courier New',monospace;direction:ltr;text-align:right;word-spacing:2mm}",
+    "@media screen{body{background:#cfd3da;padding:10px}.pk{width:4in;margin:0 auto;background:#fff;padding:5mm 4mm;box-shadow:0 2px 10px rgba(0,0,0,.25)}",
+    ".bar{max-width:4in;margin:0 auto 10px;font-size:13px;line-height:1.5}",
+    ".bar button{font:inherit;font-weight:700;padding:8px 18px;border:0;border-radius:8px;background:#14213d;color:#fff;cursor:pointer}}",
+    "@media print{.bar{display:none!important}body{padding:0}}"
+  ].join("");
+
+  function pickHtml(d) {
+    var now = "";
+    try { now = new Date().toLocaleString("en-GB", { timeZone: "Asia/Dubai", day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit" }); } catch (e) {}
+    var rows = d.lines.map(function (l) { return '<tr><td>' + esc(l.n) + '</td><td class="q">' + esc(l.q) + "</td></tr>"; }).join("");
+    var bd = d.bundles.length ? '<h2>العروض داخل الطلبات (مفكوكة فوق)</h2><table class="bd"><tbody>' +
+      d.bundles.map(function (l) { return '<tr><td>' + esc(l.n) + '</td><td class="q">' + esc(l.q) + "</td></tr>"; }).join("") + "</tbody></table>" : "";
+    return '<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><title>تقرير المنتجات</title><style>' + PCSS + "</style></head><body>" +
+      '<div class="bar"><button id="pb" type="button">طباعة</button> &nbsp; اختر طابعة Phomemo، المقاس 4×6 إنش، الحجم 100%.</div>' +
+      '<div class="pk"><div class="ph1"><h1>تقرير المنتجات</h1><span>' + esc(now) + "</span></div>" +
+      '<div class="sm"><div>الطلبات<b>' + d.orders.length + '</b></div><div>الأصناف<b>' + d.lines.length + '</b></div><div>إجمالي القطع<b>' + d.total + "</b></div></div>" +
+      '<table><thead><tr><th>المنتج</th><th class="q">العدد</th></tr></thead><tbody>' + rows + "</tbody></table>" +
+      bd + '<h2>أرقام الطلبات</h2><div class="on">' + d.orders.map(esc).join(" ") + "</div></div></body></html>";
+  }
+
+  window.slvPick = function (d) {
+    if (!d || !d.lines) return;
+    show(pickHtml(d));
   };
 })();
