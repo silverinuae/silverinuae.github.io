@@ -45,7 +45,8 @@
     "*{box-sizing:border-box}",
     "html,body{margin:0;padding:0;background:#fff;color:#000;-webkit-print-color-adjust:exact;print-color-adjust:exact}",
     "body{font-family:system-ui,-apple-system,'Segoe UI',Tahoma,'Noto Sans Arabic',Arial,sans-serif}",
-    ".lbl{width:4in;height:6in;padding:3mm 4mm;overflow:hidden;display:flex;flex-direction:column;direction:rtl;background:#fff;page-break-after:avoid;break-after:avoid}",
+    ".lbl{width:4in;height:152mm;padding:3mm 4mm;overflow:hidden;display:flex;flex-direction:column;direction:rtl;background:#fff;page-break-after:always;break-after:page}",
+    ".lbl:last-child{page-break-after:auto;break-after:auto}",
     ".hd,.ord,.pay,.ft{flex:none}",
     ".hd{display:flex;align-items:center;justify-content:space-between;gap:3mm;border-bottom:.6mm solid #000;padding-bottom:1.5mm}",
     ".hd img{height:14mm;width:auto;filter:grayscale(1) contrast(4)}",
@@ -69,13 +70,13 @@
     ".pay .amt{font-size:18pt}",
     ".pay.cod{background:#000;color:#fff}",
     ".ft{text-align:center;font-size:8pt;padding-top:1mm;direction:ltr}",
-    "@media screen{body{background:#cfd3da;padding:10px}.lbl{margin:0 auto;box-shadow:0 2px 10px rgba(0,0,0,.25)}",
+    "@media screen{body{background:#cfd3da;padding:10px}.lbl{margin:0 auto 12px;box-shadow:0 2px 10px rgba(0,0,0,.25)}",
     ".bar{max-width:4in;margin:0 auto 10px;direction:rtl;font-size:13px;line-height:1.5}",
     ".bar button{font:inherit;font-weight:700;padding:8px 18px;border:0;border-radius:8px;background:#14213d;color:#fff;cursor:pointer}}",
     "@media print{.bar{display:none!important}body{padding:0}}"
   ].join("");
 
-  function build(o) {
+  function one(o) {
     var items = o.items || [];
     var count = items.reduce(function (a, it) { return a + (Number(it.q) || 0); }, 0);
     var shown = items.slice(0, 4).map(function (it) { return "<li>" + esc(it.n) + " &times; " + esc(it.q) + "</li>"; }).join("");
@@ -87,10 +88,8 @@
         ? '<div class="pay">مدفوع &middot; لا يوجد مبلغ للتحصيل<div style="font-size:9pt;direction:ltr">PAID &middot; Do not collect</div></div>'
         : '<div class="pay">لا يوجد مبلغ للتحصيل<div style="font-size:9pt;direction:ltr">Do not collect</div></div>';
     var logo = location.origin + "/assets/logo-dark.png";
-    return '<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><title>' + esc(o.no) + "</title><style>" + CSS + "</style></head><body>" +
-      '<div class="bar"><button id="pb" type="button">طباعة</button> &nbsp; اختر طابعة Phomemo، المقاس 4×6 إنش، الهوامش: بدون، الحجم 100%.</div>' +
-      '<div class="lbl">' +
-      '<div class="hd"><img id="lg" src="' + esc(logo) + '" alt="Silverin"><div class="snd"><b>SILVERIN PERFUMES</b><br>سيلفرين للعطور<br>+971 50 876 0798<br>silverinperfumes.com</div></div>' +
+    return '<div class="lbl">' +
+      '<div class="hd"><img class="lg" src="' + esc(logo) + '" alt="Silverin"><div class="snd"><b>SILVERIN PERFUMES</b><br>سيلفرين للعطور<br>+971 50 876 0798<br>silverinperfumes.com</div></div>' +
       '<div class="ord">' + barcode(o.no) + '<div class="on">' + esc(o.no) + '<span class="dt">' + esc(dateStr(o.at)) + "</span></div></div>" +
       '<div class="to"><div class="cap">المستلم / Ship to' + (o.gift ? '<span class="gf">هدية</span>' : "") + "</div>" +
       '<div class="nm">' + esc(o.name) + '</div><div class="ph"><bdi dir="ltr">' + esc(o.phone) + "</bdi></div>" +
@@ -99,19 +98,41 @@
       '<div class="it"><div class="cap">المحتويات: ' + count + " قطعة</div><ul>" + shown + "</ul></div>" +
       pay +
       '<div class="ft">Thank you &middot; شكراً لاختيارك سيلفرين</div>' +
-      "</div></body></html>";
+      "</div>";
   }
+
+  function build(list) {
+    var title = list.length === 1 ? list[0].no : list.length + " بوليصة";
+    return '<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><title>' + esc(title) + "</title><style>" + CSS + "</style></head><body>" +
+      '<div class="bar"><button id="pb" type="button">طباعة' + (list.length > 1 ? " (" + list.length + ")" : "") + '</button> &nbsp; اختر طابعة Phomemo، المقاس 4×6 إنش، الهوامش: بدون، الحجم 100%.</div>' +
+      list.map(one).join("") + "</body></html>";
+  }
+
+  // Map an order row from the admin to label fields. nameOf(item) gives the product name.
+  window.slvFromOrder = function (e, nameOf) {
+    var g = e.gift, d = !!(g && g.direct);
+    return {
+      no: e.order_no, at: e.created_at,
+      name: d && g.rn ? g.rn : e.customer_name, phone: d && g.rp ? g.rp : e.phone, gift: d,
+      emirate: e.emirate, address: e.address, note: e.customer_note,
+      items: (e.items || []).map(function (f) { return { n: nameOf ? nameOf(f) : f.id, q: f.qty }; }),
+      total: e.total, pm: e.payment_method, ps: e.payment_status
+    };
+  };
 
   function whenReady(doc, cb) {
-    var img = doc.getElementById("lg"), done = false;
-    var go = function () { if (!done) { done = true; setTimeout(cb, 150); } };
-    if (!img || img.complete) return go();
-    img.onload = img.onerror = go;
-    setTimeout(go, 2500);
+    var imgs = [].slice.call(doc.querySelectorAll("img.lg")), done = false, left = 0;
+    var go = function () { if (!done) { done = true; setTimeout(cb, 200); } };
+    imgs.forEach(function (im) { if (!im.complete) { left++; im.onload = im.onerror = function () { if (--left <= 0) go(); }; } });
+    if (!left) return go();
+    setTimeout(go, 3000);
   }
 
+  // o: one label object or an array of them (one 4x6 page each, one print job)
   window.slvLabel = function (o) {
-    var html = build(o || {});
+    var list = (Array.isArray(o) ? o : [o]).filter(Boolean);
+    if (!list.length) return;
+    var html = build(list);
     var w = window.open("", "_blank", "width=520,height=820");
     if (w && w.document) {
       w.document.open(); w.document.write(html); w.document.close();

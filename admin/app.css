@@ -96,3 +96,5 @@ details{margin:8px 0}summary{cursor:pointer;color:var(--navy);font-size:14px}
  .tbl.lines td:nth-child(5){align-self:end;padding-bottom:8px}.tbl.lines td:nth-child(6){align-self:end;padding-bottom:6px}
 }
 .lcost{margin-top:4px}.lcost input{max-width:120px}
+
+.bulk-bar{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin:0 0 10px}.bulk-bar label{display:inline-flex;align-items:center;gap:6px;cursor:pointer;font-size:14px}.lsel-w{display:inline-flex;align-items:center;padding:2px 4px;margin-inline-end:6px;vertical-align:middle;cursor:pointer}.bulk-bar input[type=checkbox],.lsel-w input{width:18px;height:18px;margin:0;padding:0;accent-color:#14213d}
