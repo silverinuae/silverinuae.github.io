@@ -5,14 +5,17 @@
 # - المستودع عام: السجلات ما فيها أي بيانات عملاء
 # الأدوات:
 #   المخزون: stock_view (كل الأصناف) • stock_low (اللي قربت تخلص) • stock_set (يحدد الكمية الفعلية لصنف مع السبب) • stock_threshold (حد التنبيه لصنف)
+#   الأسعار: price_view • price_set (منتج/حجم/عرض/عرض كمية) — يعدل data.js و app.js والصفحات الثابتة مع بعض، ويحدث القاعدة، وينشر الخادم
+#   الأكواد: code_add (نسبة أو مبلغ، حد أدنى، تاريخ انتهاء اختياري) • code_disable — في data.js و app.js مع بعض، وينشر الخادم
+#   التعديل على الملفات يمر بـ _tools/store_edit.py ويتسجل كـ commit باسم «Claude (store-tools)»
 name: store-tools
 on:
   workflow_dispatch:
     inputs:
       action:
-        description: "stock_view • stock_low • stock_set • stock_threshold"
+        description: "stock_view • stock_low • stock_set • stock_threshold • price_view • price_set • code_add • code_disable"
         type: choice
-        options: [stock_view, stock_low, stock_set, stock_threshold]
+        options: [stock_view, stock_low, stock_set, stock_threshold, price_view, price_set, code_add, code_disable]
         default: stock_view
       sku:
         description: "الصنف (مثل oud-dahn أو spray:Blossom أو luban:kilo)"
@@ -23,12 +26,43 @@ on:
       reason:
         description: "سبب التعديل (إجباري لـ stock_set)"
         required: false
+      kind:
+        description: "price_set: product • size (اللبان: id=luban و opt=half/kilo) • bundle (عرض مثل b-oud) • set (عرض كمية: opt = عدد القطع)"
+        type: choice
+        options: ["-", product, size, bundle, set]
+        default: "-"
+      item:
+        description: "price_set: معرف المنتج أو العرض (oud-dahn, b-oud, spray...)"
+        required: false
+      opt:
+        description: "price_set: الحجم (half/kilo) أو عدد قطع عرض الكمية"
+        required: false
+      price:
+        description: "price_set: السعر الجديد بالدرهم"
+        required: false
+      code:
+        description: "code_add / code_disable: الكود (حروف إنجليزية وأرقام)"
+        required: false
+      code_type:
+        description: "code_add: pct = نسبة • amt = مبلغ بالدرهم"
+        type: choice
+        options: ["-", pct, amt]
+        default: "-"
+      code_value:
+        description: "code_add: قيمة الخصم"
+        required: false
+      code_min:
+        description: "code_add: أقل مبلغ للطلب (اختياري، 0 = بدون)"
+        required: false
+      code_expiry:
+        description: "code_add: آخر يوم يشتغل فيه الكود YYYY-MM-DD (اختياري)"
+        required: false
       dry_run:
         description: "تجربة بدون حفظ (يعرض النتيجة ويلغي التعديل)"
         type: boolean
         default: false
 concurrency: { group: store-tools, cancel-in-progress: false }
-permissions: { contents: read }
+permissions: { contents: write, actions: write }
 jobs:
   run:
     runs-on: ubuntu-latest
@@ -44,6 +78,16 @@ jobs:
       QTY: ${{ inputs.qty }}
       REASON: ${{ inputs.reason }}
       DRY: ${{ inputs.dry_run && 'true' || 'false' }}
+      KIND: ${{ inputs.kind }}
+      ID: ${{ inputs.item }}
+      OPT: ${{ inputs.opt }}
+      NEWP: ${{ inputs.price }}
+      CODE: ${{ inputs.code }}
+      CTYPE: ${{ inputs.code_type }}
+      CVAL: ${{ inputs.code_value }}
+      CMIN: ${{ inputs.code_min }}
+      CEXP: ${{ inputs.code_expiry }}
+      GH_TOKEN: ${{ github.token }}
       CLAUDE_STAFF_ID: 7c1a0d2e-5b3f-4e8a-9c6d-c1a0de000001
     steps:
       - name: التحقق من المدخلات
@@ -140,3 +184,89 @@ jobs:
             exit 1
           fi
           echo "$out" | grep 'result=' | while IFS= read -r l; do echo "::notice::$l"; done
+
+      - uses: actions/checkout@v4
+        if: startsWith(inputs.action, 'price_') || startsWith(inputs.action, 'code_')
+
+      - name: الأسعار والأكواد الحالية
+        if: inputs.action == 'price_view'
+        run: |
+          python3 -I _tools/store_edit.py view
+          psql -v ON_ERROR_STOP=1 -qtA <<'SQL' | while IFS= read -r l; do echo "::notice::$l"; done
+          select 'db ' || string_agg(x, '%0A') from (
+            select format('product %s = %s', id, price) x from products
+            union all select format('size %s:%s = %s', product_id, key, price) from product_options where price is not null
+            union all select format('bundle %s = %s', id, price) from bundles) z;
+          SQL
+
+      - name: تعديل الملفات
+        id: edit
+        if: inputs.action == 'price_set' || inputs.action == 'code_add' || inputs.action == 'code_disable'
+        run: |
+          python3 -I _tools/store_edit.py "$ACTION"
+          node --check assets/js/app.js
+          node --input-type=module -e "import('./_api/src/shared/pricing.js').then(m => { const r = m.price([{ id: 'oud-dahn', qty: 1 }], ''); if (!(r.total > 0)) process.exit(1); console.log('pricing ok', r.total); })"
+          git diff --stat | tail -1 | sed 's/^/::notice::/'
+
+      - name: حفظ ونشر
+        if: steps.edit.outcome == 'success' && env.DRY != 'true'
+        run: |
+          git config user.name "Claude (store-tools)"
+          git config user.email "noreply@anthropic.com"
+          case "$ACTION" in
+            price_set) msg="store-tools: price $KIND $ID${OPT:+:$OPT} -> $NEWP AED" ;;
+            code_add) msg="store-tools: add discount code $(printf '%s' "$CODE" | tr '[:lower:]' '[:upper:]')" ;;
+            code_disable) msg="store-tools: disable discount code $(printf '%s' "$CODE" | tr '[:lower:]' '[:upper:]')" ;;
+          esac
+          git add -A _api/src/shared/data.js assets/js/app.js '*.html'
+          git commit -qm "$msg (asked by the owner, run ${{ github.run_id }})"
+          for i in 1 2 3; do git pull -q --rebase origin main && git push -q origin HEAD:main && ok=1 && break; sleep 5; done
+          [ -n "$ok" ] || { echo "::error::ما قدرت أحفظ التعديل في المستودع"; exit 1; }
+          echo "::notice::saved $(git rev-parse --short HEAD): $msg"
+          gh workflow run api-deploy.yml --ref main && echo "::notice::api-deploy started"
+
+      - name: تحديث القاعدة وسجل التدقيق
+        if: steps.edit.outcome == 'success' && inputs.action == 'price_set'
+        env:
+          OLD: ${{ steps.edit.outputs.old }}
+        run: |
+          set -o pipefail
+          if ! out=$(psql -v ON_ERROR_STOP=1 -qtA -v k="$KIND" -v id="$ID" -v opt="$OPT" -v p="$NEWP" -v old="$OLD" -v sid="$CLAUDE_STAFF_ID" -v dry="$DRY" <<'SQL' 2>&1
+          begin;
+          insert into staff(id, name, email, role_id, active) values (:'sid', 'Claude (مساعد)', null, 'fulfillment', true) on conflict (id) do nothing;
+          select set_config('request.jwt.claims', json_build_object('sub', :'sid', 'role', 'authenticated', 'aal', 'aal2')::text, true);
+          select set_config('request.jwt.claim.sub', :'sid', true);
+          update products set price = :'p'::numeric, updated_at = now() where :'k' = 'product' and id = :'id';
+          update products set price = :'p'::numeric, updated_at = now() where :'k' = 'size' and :'opt' = 'half' and id = :'id';
+          update product_options set price = :'p'::numeric where :'k' = 'size' and product_id = :'id' and key = :'opt';
+          update bundles set price = :'p'::numeric where :'k' = 'bundle' and id = :'id';
+          select log_audit('price.update', :'k', :'id' || coalesce(':' || nullif(:'opt', ''), ''), jsonb_build_object('price', :'old'::numeric), jsonb_build_object('price', :'p'::numeric, 'by', 'store-tools'));
+          select 'result=db ' || coalesce((select price::text from products where :'k' in ('product','size') and id = :'id' and (:'k' = 'product' or :'opt' = 'half')),
+                                          (select price::text from product_options where :'k' = 'size' and product_id = :'id' and key = :'opt'),
+                                          (select price::text from bundles where :'k' = 'bundle' and id = :'id'), 'not in db (site only)');
+          \if :dry
+          rollback;
+          select 'result=dry_run (nothing saved)';
+          \else
+          commit;
+          \endif
+          SQL
+          ); then
+            echo "$out" | grep -E 'ERROR' | head -3 | sed -E 's/^/::error::/'
+            exit 1
+          fi
+          echo "$out" | grep 'result=' | while IFS= read -r l; do echo "::notice::$l"; done
+
+      - name: سجل تدقيق الأكواد
+        if: steps.edit.outcome == 'success' && (inputs.action == 'code_add' || inputs.action == 'code_disable') && env.DRY != 'true'
+        run: |
+          psql -v ON_ERROR_STOP=1 -qtA -v a="$ACTION" -v c="$CODE" -v t="$CTYPE" -v v="$CVAL" -v m="$CMIN" -v e="$CEXP" -v sid="$CLAUDE_STAFF_ID" <<'SQL' | while IFS= read -r l; do echo "::notice::$l"; done
+          begin;
+          insert into staff(id, name, email, role_id, active) values (:'sid', 'Claude (مساعد)', null, 'fulfillment', true) on conflict (id) do nothing;
+          select set_config('request.jwt.claims', json_build_object('sub', :'sid', 'role', 'authenticated', 'aal', 'aal2')::text, true);
+          select set_config('request.jwt.claim.sub', :'sid', true);
+          select log_audit(case when :'a' = 'code_add' then 'code.add' else 'code.disable' end, 'code', upper(trim(:'c')),
+                 null, case when :'a' = 'code_add' then jsonb_build_object('type', :'t', 'value', :'v', 'min', nullif(:'m', ''), 'expiry', nullif(:'e', ''), 'by', 'store-tools') else jsonb_build_object('disabled', true, 'by', 'store-tools') end);
+          commit;
+          select 'result=audit logged';
+          SQL

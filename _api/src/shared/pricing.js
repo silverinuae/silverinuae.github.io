@@ -60,7 +60,8 @@ export function price(cart, code, lang = "ar") {
   if (eligible.length >= 2 && CONFIG.AUTO_CODE && CONFIG.SECOND_ITEM_PCT > 0) auto = { k: "auto", t: lang === "en" ? `${CONFIG.AUTO_CODE}: ${CONFIG.SECOND_ITEM_PCT}% off an eligible second item` : `كود ${CONFIG.AUTO_CODE}: خصم ${CONFIG.SECOND_ITEM_PCT}% على المنتج الثاني المؤهل`, v: r2(eligible[0].p * CONFIG.SECOND_ITEM_PCT / 100) };
   let man = null, codeMsg = "", codeOk = false;
   if (code) {
-    const c = CODES[code];
+    let c = CODES[code];
+    if (c && c.exp && new Date(Date.now() + 4 * 3600e3).toISOString().slice(0, 10) > c.exp) c = null; // انتهت صلاحية الكود (بتوقيت دبي)
     if (!c) codeMsg = lang === "en" ? "This code isn’t valid" : "الكود غير صحيح";
     else if (afterOffers < c.min) codeMsg = lang === "en" ? `${code} works on orders from AED ${c.min}` : `الكود ${code} يشتغل للطلبات من ${c.min} درهم`;
     else { man = { k: "code", t: lang === "en" ? `Code ${code}` : `كود ${code}`, v: c.type === "pct" ? r2(afterOffers * c.v / 100) : Math.min(c.v, afterOffers) }; codeOk = true; }
