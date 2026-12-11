@@ -23,6 +23,10 @@ on:
       reason:
         description: "سبب التعديل (إجباري لـ stock_set)"
         required: false
+      dry_run:
+        description: "تجربة بدون حفظ (يعرض النتيجة ويلغي التعديل)"
+        type: boolean
+        default: false
 concurrency: { group: store-tools, cancel-in-progress: false }
 permissions: { contents: read }
 jobs:
@@ -39,6 +43,7 @@ jobs:
       SKU: ${{ inputs.sku }}
       QTY: ${{ inputs.qty }}
       REASON: ${{ inputs.reason }}
+      DRY: ${{ inputs.dry_run && 'true' || 'false' }}
       CLAUDE_STAFF_ID: 7c1a0d2e-5b3f-4e8a-9c6d-c1a0de000001
     steps:
       - name: التحقق من المدخلات
@@ -68,7 +73,7 @@ jobs:
         if: inputs.action == 'stock_set'
         run: |
           set -o pipefail
-          if ! out=$(psql -v ON_ERROR_STOP=1 -qtA -v sku="$SKU" -v q="$QTY" -v note="$REASON" -v sid="$CLAUDE_STAFF_ID" <<'SQL' 2>&1
+          if ! out=$(psql -v ON_ERROR_STOP=1 -qtA -v sku="$SKU" -v q="$QTY" -v note="$REASON" -v sid="$CLAUDE_STAFF_ID" -v dry="$DRY" <<'SQL' 2>&1
           begin;
           insert into staff(id, name, email, role_id, active) values (:'sid', 'Claude (مساعد)', null, 'fulfillment', true) on conflict (id) do nothing;
           select set_config('request.jwt.claims', json_build_object('sub', :'sid', 'role', 'authenticated', 'aal', 'aal2')::text, true);
@@ -88,7 +93,12 @@ jobs:
             perform log_audit('stock.adjust', 'stock', b.sku, to_jsonb(b), to_jsonb(a));
           end $$;
           select format('result=%s on_hand %s -> %s reserved=%s available=%s', sku, current_setting('x.old'), on_hand, reserved, on_hand - reserved) from stock_items where sku = :'sku';
+          \if :dry
+          rollback;
+          select 'result=dry_run (nothing saved)';
+          \else
           commit;
+          \endif
           SQL
           ); then
             echo "$out" | grep -E 'ERROR|not_found' | head -3 | sed -E 's/^/::error::/'
@@ -103,7 +113,7 @@ jobs:
         if: inputs.action == 'stock_threshold'
         run: |
           set -o pipefail
-          if ! out=$(psql -v ON_ERROR_STOP=1 -qtA -v sku="$SKU" -v q="$QTY" -v sid="$CLAUDE_STAFF_ID" <<'SQL' 2>&1
+          if ! out=$(psql -v ON_ERROR_STOP=1 -qtA -v sku="$SKU" -v q="$QTY" -v sid="$CLAUDE_STAFF_ID" -v dry="$DRY" <<'SQL' 2>&1
           begin;
           insert into staff(id, name, email, role_id, active) values (:'sid', 'Claude (مساعد)', null, 'fulfillment', true) on conflict (id) do nothing;
           select set_config('request.jwt.claims', json_build_object('sub', :'sid', 'role', 'authenticated', 'aal', 'aal2')::text, true);
@@ -118,7 +128,12 @@ jobs:
             perform log_audit('stock.threshold', 'stock', b.sku, jsonb_build_object('low_threshold', b.low_threshold), jsonb_build_object('low_threshold', current_setting('x.q')::int));
           end $$;
           select format('result=%s low_threshold=%s available=%s', sku, low_threshold, on_hand - reserved) from stock_items where sku = :'sku';
+          \if :dry
+          rollback;
+          select 'result=dry_run (nothing saved)';
+          \else
           commit;
+          \endif
           SQL
           ); then
             echo "$out" | grep -E 'ERROR|not_found' | head -3 | sed -E 's/^/::error::/'
