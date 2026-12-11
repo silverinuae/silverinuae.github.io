@@ -40,7 +40,7 @@ jobs:
           select set_config('request.jwt.claim.sub', :'sid', true) \g /dev/null
           with lbl(k, v) as (values ('new','جديد'),('pending','بانتظار التأكيد'),('confirmed','مؤكد'),('preparing','قيد التجهيز'),('ready','جاهز للشحن'),
                  ('shipped','مع المندوب'),('delivered','تم التوصيل'),('cancelled','ملغي'),('returned','مرتجع'),
-                 ('paid','مدفوع'),('unpaid','غير مدفوع'),('refunded','مسترجع'),('cod','كاش عند الاستلام'),('link','رابط دفع'),('transfer','تحويل')
+                 ('paid','مدفوع'),('unpaid','غير مدفوع'),('refunded','مسترجع'),('cod','كاش عند الاستلام'),('link','رابط دفع'),('transfer','تحويل'),('bank','تحويل بنكي')
           ), p as (
             select :'d'::date as d, date_trunc('month', :'d'::date)::date as m1, acc_cfg() as cfg
           ), r as (
