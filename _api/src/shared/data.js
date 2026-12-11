@@ -47,7 +47,8 @@ export const CONFIG = {
 
 /* أكواد يدوية — لا تتجمع مع الخصم التلقائي ولا مع بعض: النظام يطبّق الأفضل للعميل */
 export const CODES = {
-  VIP50:    { type: "amt", v: 50, min: 500, ar: "50 درهم خصم للطلبات من 500 درهم",        en: "AED 50 off orders from AED 500" }
+  VIP50:    { type: "amt", v: 50, min: 500, ar: "50 درهم خصم للطلبات من 500 درهم",        en: "AED 50 off orders from AED 500" },
+  SILVER10VIP: { type: "pct", v: 10, min: 0, ar: "خصم 10% للزباين المميزين", en: "10% off for valued customers" } // كود خاص يعطيه المالك بنفسه — لا يظهر في الصفحات
 };
 
 export const CATS = [
