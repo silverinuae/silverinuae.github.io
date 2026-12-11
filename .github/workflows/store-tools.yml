@@ -7,15 +7,16 @@
 #   المخزون: stock_view (كل الأصناف) • stock_low (اللي قربت تخلص) • stock_set (يحدد الكمية الفعلية لصنف مع السبب) • stock_threshold (حد التنبيه لصنف)
 #   الأسعار: price_view • price_set (منتج/حجم/عرض/عرض كمية) — يعدل data.js و app.js والصفحات الثابتة مع بعض، ويحدث القاعدة، وينشر الخادم
 #   الأكواد: code_add (نسبة أو مبلغ، حد أدنى، تاريخ انتهاء اختياري) • code_disable — في data.js و app.js مع بعض، وينشر الخادم
+#   المصاريف: expense_add (يوم، تصنيف من قائمة صفحة المصروفات، مبلغ بالدرهم، ملاحظة) • expense_list (مصاريف فترة) — بدون حذف
 #   التعديل على الملفات يمر بـ _tools/store_edit.py ويتسجل كـ commit باسم «Claude (store-tools)»
 name: store-tools
 on:
   workflow_dispatch:
     inputs:
       action:
-        description: "stock_view • stock_low • stock_set • stock_threshold • price_view • price_set • code_add • code_disable"
+        description: "stock_view • stock_low • stock_set • stock_threshold • price_view • price_set • code_add • code_disable • expense_add • expense_list"
         type: choice
-        options: [stock_view, stock_low, stock_set, stock_threshold, price_view, price_set, code_add, code_disable]
+        options: [stock_view, stock_low, stock_set, stock_threshold, price_view, price_set, code_add, code_disable, expense_add, expense_list]
         default: stock_view
       sku:
         description: "الصنف (مثل oud-dahn أو spray:Blossom أو luban:kilo)"
@@ -24,7 +25,7 @@ on:
         description: "stock_set: الكمية الفعلية الموجودة • stock_threshold: حد التنبيه"
         required: false
       reason:
-        description: "سبب التعديل (إجباري لـ stock_set)"
+        description: "سبب التعديل (إجباري لـ stock_set) • ملاحظة المصروف لـ expense_add"
         required: false
       kind:
         description: "price_set: product • size (اللبان: id=luban و opt=half/kilo) • bundle (عرض مثل b-oud) • set (عرض كمية: opt = عدد القطع)"
@@ -57,6 +58,18 @@ on:
       code_expiry:
         description: "code_add: آخر يوم يشتغل فيه الكود YYYY-MM-DD (اختياري)"
         required: false
+      day:
+        description: "expense_add: يوم المصروف YYYY-MM-DD • expense_list: من يوم"
+        required: false
+      day_to:
+        description: "expense_list: إلى يوم (اختياري)"
+        required: false
+      category:
+        description: "expense_add: التصنيف (تصوير، تغليف وعلب، شحن ونقل، رواتب، إيجار، اشتراكات، صيانة، تسويق ومؤثرين، رسوم حكومية ورخص، رسوم بنكية وتحويلات، اتصالات وإنترنت، مطبوعات وملصقات، ضيافة ونثريات، أخرى)"
+        required: false
+      amount:
+        description: "expense_add: المبلغ بالدرهم"
+        required: false
       dry_run:
         description: "تجربة بدون حفظ (يعرض النتيجة ويلغي التعديل)"
         type: boolean
@@ -88,6 +101,10 @@ jobs:
       CMIN: ${{ inputs.code_min }}
       CEXP: ${{ inputs.code_expiry }}
       GH_TOKEN: ${{ github.token }}
+      DAY: ${{ inputs.day }}
+      DAY_TO: ${{ inputs.day_to }}
+      CAT: ${{ inputs.category }}
+      AMT: ${{ inputs.amount }}
       CLAUDE_STAFF_ID: 7c1a0d2e-5b3f-4e8a-9c6d-c1a0de000001
     steps:
       - name: التحقق من المدخلات
@@ -98,6 +115,15 @@ jobs:
               [[ "$SKU" =~ ^[A-Za-z0-9:_\ -]{2,60}$ ]] || { echo "::error::الصنف غير صحيح"; exit 1; }
               [[ "$QTY" =~ ^[0-9]{1,6}$ ]] || { echo "::error::الكمية لازم رقم صحيح 0 أو أكثر"; exit 1; } ;;
           esac
+          if [ "$ACTION" = "expense_add" ] || [ "$ACTION" = "expense_list" ]; then
+            [[ "$DAY" =~ ^20[0-9]{2}-[01][0-9]-[0-3][0-9]$ ]] && date -ud "$DAY" >/dev/null 2>&1 || { echo "::error::اليوم لازم YYYY-MM-DD"; exit 1; }
+            [ -z "$DAY_TO" ] || { [[ "$DAY_TO" =~ ^20[0-9]{2}-[01][0-9]-[0-3][0-9]$ ]] && date -ud "$DAY_TO" >/dev/null 2>&1; } || { echo "::error::اليوم الأخير لازم YYYY-MM-DD"; exit 1; }
+          fi
+          if [ "$ACTION" = "expense_add" ]; then
+            [[ "$AMT" =~ ^[0-9]{1,6}(\.[0-9]{1,2})?$ ]] && [ "$(echo "$AMT > 0" | bc)" = 1 ] || { echo "::error::المبلغ غير صحيح"; exit 1; }
+            [ "$(date -ud "$DAY" +%s)" -le "$(date -ud "$(TZ=Asia/Dubai date +%F)" +%s)" ] || { echo "::error::اليوم في المستقبل"; exit 1; }
+            [ -n "$(printf '%s' "$CAT" | tr -d '[:space:]')" ] || { echo "::error::اختر التصنيف"; exit 1; }
+          fi
           if [ "$ACTION" = "stock_set" ] && [ -z "$(printf '%s' "$REASON" | tr -d '[:space:]')" ]; then echo "::error::اكتب سبب التعديل"; exit 1; fi
 
       - name: المخزون
@@ -270,3 +296,51 @@ jobs:
           commit;
           select 'result=audit logged';
           SQL
+
+      - name: المصاريف (قراءة)
+        if: inputs.action == 'expense_list'
+        run: |
+          psql -v ON_ERROR_STOP=1 -qtA -v d1="$DAY" -v d2="${DAY_TO:-$DAY}" <<'SQL' | while IFS= read -r l; do echo "::notice::$l"; done
+          select coalesce(string_agg(format('#%s %s | %s | %s AED%s%s', id, day, category, amount, case when vat > 0 then ' vat=' || vat else '' end, coalesce(' | ' || note, '')), '%0A' order by day, id), 'none')
+          from acc_expenses where day between :'d1'::date and :'d2'::date;
+          select format('total=%s AED n=%s', coalesce(sum(amount), 0), count(*)) from acc_expenses where day between :'d1'::date and :'d2'::date;
+          select 'by_category ' || coalesce(string_agg(format('%s=%s', category, s), ' • ' order by s desc), '-') from (select category, sum(amount) s from acc_expenses where day between :'d1'::date and :'d2'::date group by category) z;
+          SQL
+
+      - name: تسجيل مصروف
+        if: inputs.action == 'expense_add'
+        run: |
+          set -o pipefail
+          if ! out=$(psql -v ON_ERROR_STOP=1 -qtA -v d="$DAY" -v c="$CAT" -v a="$AMT" -v note="$REASON" -v sid="$CLAUDE_STAFF_ID" -v dry="$DRY" <<'SQL' 2>&1
+          begin;
+          insert into staff(id, name, email, role_id, active) values (:'sid', 'Claude (مساعد)', null, 'fulfillment', true) on conflict (id) do nothing;
+          select set_config('request.jwt.claims', json_build_object('sub', :'sid', 'role', 'authenticated', 'aal', 'aal2')::text, true);
+          select set_config('request.jwt.claim.sub', :'sid', true);
+          select set_config('x.d', :'d', true), set_config('x.c', trim(:'c'), true), set_config('x.a', :'a', true), set_config('x.n', coalesce(trim(:'note'), ''), true);
+          do $$
+          declare d date := current_setting('x.d')::date; c text := current_setting('x.c'); a numeric := current_setting('x.a')::numeric;
+                  n text := nullif(current_setting('x.n'), ''); i bigint;
+                  cats text[] := array['تصوير','تغليف وعلب','شحن ونقل','رواتب','إيجار','اشتراكات','صيانة','تسويق ومؤثرين','رسوم حكومية ورخص','رسوم بنكية وتحويلات','اتصالات وإنترنت','مطبوعات وملصقات','ضيافة ونثريات','أخرى'];
+          begin
+            if not (c = any(cats) or exists (select 1 from acc_expenses where category = c)) then raise exception 'bad_category: %', c; end if;
+            if a <= 0 then raise exception 'bad_amount'; end if;
+            if month_closed(d) then raise exception 'month_closed'; end if;
+            if exists (select 1 from acc_expenses where day = d and category = c and amount = a and coalesce(note, '') = coalesce(n, '')) then raise exception 'duplicate: same day, category, amount and note already entered'; end if;
+            insert into acc_expenses(day, category, amount, note, staff_id) values (d, c, a, n, auth.uid()) returning id into i;
+            perform log_audit('acc.expense', 'expense', i::text, null, jsonb_build_object('day', d, 'category', c, 'amount', a, 'by', 'store-tools'));
+            perform set_config('x.id', i::text, true);
+          end $$;
+          select format('result=#%s %s | %s | %s AED%s', id, day, category, amount, coalesce(' | ' || note, '')) from acc_expenses where id = current_setting('x.id')::bigint;
+          select format('result=month %s expenses total=%s AED', to_char(:'d'::date, 'YYYY-MM'), sum(amount)) from acc_expenses where date_trunc('month', day) = date_trunc('month', :'d'::date);
+          \if :dry
+          rollback;
+          select 'result=dry_run (nothing saved)';
+          \else
+          commit;
+          \endif
+          SQL
+          ); then
+            echo "$out" | grep -E 'ERROR' | head -3 | sed -E 's/^/::error::/'
+            exit 1
+          fi
+          echo "$out" | grep 'result=' | while IFS= read -r l; do echo "::notice::$l"; done
