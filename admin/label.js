@@ -63,7 +63,7 @@
     ".nm{font-size:15pt;font-weight:800;line-height:1.2;overflow:hidden;max-height:2.4em}",
     ".ph{font:800 15pt/1.2 'Courier New',monospace;direction:ltr;text-align:right}",
     ".em{font-size:12.5pt;font-weight:800}",
-    ".ad{font-size:10.5pt;font-weight:600;line-height:1.3;overflow:hidden;max-height:2.6em}",
+    ".ad{font-size:10.5pt;font-weight:600;line-height:1.3;overflow:hidden;max-height:3.9em}",
     ".nt{font-size:9pt;line-height:1.3;overflow:hidden;max-height:1.3em;white-space:nowrap;text-overflow:ellipsis}",
     ".gf{display:inline-block;border:.4mm solid #000;padding:0 2mm;font-size:9pt;font-weight:700;margin-inline-start:2mm;vertical-align:middle}",
     ".it{padding:1mm 0 1.5mm;flex:1 1 0;min-height:0;overflow:hidden;font-size:9pt;line-height:1.25}",
@@ -116,6 +116,21 @@
       list.map(one).join("") + "</body></html>";
   }
 
+  // بنود الطلب للعرض: الفاتورة اليدوية تُعرض من بنود فاتورتها (نفس اللي مكتوب في الفاتورة، حتى البنود المكتوبة باليد
+  // اللي ما انربطت بمنتج)، وطلب الموقع من منتجاته.
+  window.slvLines = function (e, nameOf) {
+    var inv = e && e.pricing && e.pricing.inv;
+    if (e && e.kind && e.kind !== "web" && inv && inv.length) {
+      return inv.map(function (l) { return { n: l.d, q: l.q, linked: !!l.pid }; });
+    }
+    return ((e && e.items) || []).map(function (f) { return { n: nameOf ? nameOf(f) : f.id, q: f.qty, linked: true }; });
+  };
+  // نفس الاسم بدون تشكيل/شدة وبدون فرق الهمزات والمسافات — عشان «المعتق» = «المعتّق» و«عبد الله» = «عبدالله»
+  window.slvNorm = function (t) {
+    return String(t || "").replace(/[\u064B-\u065F\u0670\u0640]/g, "").replace(/[\u0623\u0625\u0622\u0671]/g, "\u0627")
+      .replace(/\u0649/g, "\u064A").replace(/\u0629/g, "\u0647").replace(/[\s\u200c-\u200f]+/g, "").toLowerCase();
+  };
+
   // Map an order row from the admin to label fields. nameOf(item) gives the product name.
   window.slvFromOrder = function (e, nameOf) {
     var g = e.gift, d = !!(g && g.direct);
@@ -123,7 +138,7 @@
       no: e.order_no, at: e.created_at,
       name: d && g.rn ? g.rn : e.customer_name, phone: d && g.rp ? g.rp : e.phone, gift: d,
       emirate: e.emirate, address: e.address, note: e.customer_note,
-      items: (e.items || []).map(function (f) { return { n: nameOf ? nameOf(f) : f.id, q: f.qty }; }),
+      items: window.slvLines(e, nameOf),
       total: e.total, pm: e.payment_method, ps: e.payment_status, type: e.order_type
     };
   };
@@ -189,6 +204,13 @@
           } else add("b:" + it.id, nm.bn(it.id) + " (عرض)", q);
         } else add(it.id + ":" + opt, pname(it.id, opt), q);
       });
+      // بنود الفاتورة اليدوية المكتوبة باليد (بدون منتج مربوط) ما تكون في items، فنضيفها باسمها
+      if (o.kind && o.kind !== "web") {
+        ((o.pricing && o.pricing.inv) || []).forEach(function (l) {
+          var q = Number(l.q) || 0;
+          if (!l.pid && q > 0 && String(l.d || "").trim()) add("t:" + window.slvNorm(l.d), String(l.d).trim(), q);
+        });
+      }
     });
     var byQ = function (a, b) { return b.q - a.q || String(a.n).localeCompare(String(b.n), "ar"); };
     return {
