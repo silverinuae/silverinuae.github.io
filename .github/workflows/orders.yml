@@ -4,15 +4,18 @@
 # - تغيير الحالة يمر بنفس دالة لوحة التحكم set_order_status (نفس الانتقالات المسموحة، خصم المخزون، حدث Meta، سجل التدقيق)
 #   باسم موظف خاص «Claude (مساعد)» بدور مسؤول تجهيز الطلبات، بدون حساب دخول
 # - تغيير الدفع يمر بدالة اللوحة set_payment_status (نفس صلاحية تحديث الطلبات)
+# - الحسابات: acc_view يعرض إعدادات الإعلانات وخانات الإعلانات اليومية والمصروفات لفترة (قراءة فقط)
+#   set_ads يوزع مبلغ إعلانات بالدولار بالتساوي على أيام فترة في نفس خانة صفحة المصروفات (acc_ads_days)
+#   ويرفض لو فيه يوم في الفترة متسجل له مبلغ أو شهره مقفل، وكل يوم ينكتب في سجل التدقيق باسم «Claude (مساعد)»
 # - المستودع عام: السجلات ما فيها اسم العميل ولا رقمه ولا عنوانه أبداً
 name: orders
 on:
   workflow_dispatch:
     inputs:
       action:
-        description: "list = آخر الطلبات • show = طلب واحد • set_status = تغيير الحالة • set_payment = تغيير حالة الدفع"
+        description: "list = آخر الطلبات • show = طلب واحد • set_status = تغيير الحالة • set_payment = تغيير حالة الدفع • acc_view = الحسابات • set_ads = تسجيل الإعلانات"
         type: choice
-        options: [list, show, set_status, set_payment]
+        options: [list, show, set_status, set_payment, acc_view, set_ads]
         default: list
       order_no:
         description: "رقم الطلب (مثل SLV-261211-ABCD) — لـ show و set_status"
@@ -34,6 +37,15 @@ on:
         description: "لـ list: حالة معينة أو all"
         required: false
         default: all
+      day_from:
+        description: "لـ acc_view و set_ads: من يوم (YYYY-MM-DD)"
+        required: false
+      day_to:
+        description: "لـ acc_view و set_ads: إلى يوم (YYYY-MM-DD)"
+        required: false
+      amount_usd:
+        description: "لـ set_ads: إجمالي الإعلانات بالدولار، يتوزع بالتساوي على أيام الفترة"
+        required: false
 concurrency: { group: orders, cancel-in-progress: false }
 permissions: { contents: read }
 jobs:
@@ -53,6 +65,9 @@ jobs:
       NEW_PAY: ${{ inputs.payment }}
       NOTE: ${{ inputs.note }}
       FILTER: ${{ inputs.filter }}
+      DAY_FROM: ${{ inputs.day_from }}
+      DAY_TO: ${{ inputs.day_to }}
+      AMOUNT: ${{ inputs.amount_usd }}
       # موظف «Claude (مساعد)» — معرف ثابت بدون حساب دخول
       CLAUDE_STAFF_ID: 7c1a0d2e-5b3f-4e8a-9c6d-c1a0de000001
     steps:
@@ -60,7 +75,15 @@ jobs:
         run: |
           test -n "$PGPASSWORD" || { echo "::error::السر SUPABASE_DB_PASSWORD مو موجود"; exit 1; }
           ORDER_NO=$(printf '%s' "$ORDER_NO" | tr -d '[:space:]' | tr '[:lower:]' '[:upper:]')
-          if [ "$ACTION" != "list" ]; then
+          if [ "$ACTION" = "acc_view" ] || [ "$ACTION" = "set_ads" ]; then
+            [[ "$DAY_FROM" =~ ^20[0-9]{2}-[01][0-9]-[0-3][0-9]$ ]] && [[ "$DAY_TO" =~ ^20[0-9]{2}-[01][0-9]-[0-3][0-9]$ ]] || { echo "::error::التواريخ لازم YYYY-MM-DD"; exit 1; }
+            n=$(( ( $(date -ud "$DAY_TO" +%s) - $(date -ud "$DAY_FROM" +%s) ) / 86400 + 1 ))
+            [ "$n" -ge 1 ] && [ "$n" -le 400 ] || { echo "::error::الفترة غير صحيحة"; exit 1; }
+            if [ "$ACTION" = "set_ads" ]; then
+              [ "$n" -le 31 ] || { echo "::error::تسجيل الإعلانات لفترة أقصاها 31 يوم"; exit 1; }
+              [[ "$AMOUNT" =~ ^[0-9]{1,6}(\.[0-9]{1,2})?$ ]] || { echo "::error::المبلغ غير صحيح"; exit 1; }
+            fi
+          elif [ "$ACTION" != "list" ]; then
             [[ "$ORDER_NO" =~ ^[A-Z0-9-]{4,40}$ ]] || { echo "::error::رقم الطلب غير صحيح"; exit 1; }
           fi
           if [ "$ACTION" = "set_status" ] && [ "$NEW_STATUS" = "-" ]; then echo "::error::اختر الحالة الجديدة"; exit 1; fi
@@ -83,7 +106,7 @@ jobs:
           SQL
 
       - name: عرض الطلب
-        if: inputs.action != 'list'
+        if: inputs.action == 'show' || inputs.action == 'set_status' || inputs.action == 'set_payment'
         run: |
           out=$(psql -v ON_ERROR_STOP=1 -qtA -v no="$ONO" <<'SQL'
           select format('order=%s status=%s total=%s subtotal=%s discount=%s shipping=%s pay=%s/%s source=%s kind=%s inv=%s created=%s next=%s',
@@ -150,3 +173,64 @@ jobs:
           SQL
           )
           echo "::notice::now=$now"
+
+      - name: الحسابات (قراءة فقط)
+        if: inputs.action == 'acc_view'
+        run: |
+          psql -v ON_ERROR_STOP=1 -qtA -v d1="$DAY_FROM" -v d2="$DAY_TO" <<'SQL' | while IFS= read -r l; do echo "::notice::$l"; done
+          select 'settings ' || (select jsonb_build_object('usd', value->'usd', 'ads_usd', value->'ads_usd', 'ads_start', value->'ads_start', 'fix_start', value->'fix_start',
+                 'fix_mode', value->'fix_mode', 'fixed', value->'fixed', 'courier', value->'courier', 'zp', value->'zp', 'zf', value->'zf')::text from settings where key = 'acc');
+          select 'closed_months=' || coalesce((select string_agg(month, ',' order by month) from acc_closes), '-');
+          select format('month %s days=%s ads_days_entered=%s ads_usd_sum=%s ad_spend_days=%s ad_spend_aed=%s expenses=%s/%s fixed_overrides=%s',
+                 to_char(m, 'YYYY-MM'), count(*),
+                 count(*) filter (where exists (select 1 from acc_ads_days a where a.day = d)),
+                 coalesce(sum((select usd from acc_ads_days a where a.day = d)), 0),
+                 count(*) filter (where exists (select 1 from ad_spend s where s.day = d)),
+                 coalesce(sum((select sum(amount) from ad_spend s where s.day = d)), 0),
+                 (select count(*) from acc_expenses e where date_trunc('month', e.day) = m), (select coalesce(sum(amount), 0) from acc_expenses e where date_trunc('month', e.day) = m),
+                 (select count(*) from acc_fixed_days f where date_trunc('month', f.day) = m))
+          from (select d::date d, date_trunc('month', d)::date m from generate_series(:'d1'::date, :'d2'::date, interval '1 day') d) z group by m order by m;
+          select format('ads_day %s usd=%s', day, usd) from acc_ads_days where day between :'d1'::date and :'d2'::date order by day;
+          select format('ad_spend %s %s %s AED', day, platform, amount) from ad_spend where day between :'d1'::date and :'d2'::date order by day;
+          select format('expense_cat %s n=%s sum=%s', category, count(*), sum(amount)) from acc_expenses where day between :'d1'::date and :'d2'::date group by category order by sum(amount) desc;
+          select 'all_categories=' || coalesce((select string_agg(distinct category, ' | ') from acc_expenses), '-');
+          SQL
+
+      - name: تسجيل الإعلانات اليومية بالدولار
+        if: inputs.action == 'set_ads'
+        run: |
+          set -o pipefail
+          if ! out=$(psql -v ON_ERROR_STOP=1 -qtA -v d1="$DAY_FROM" -v d2="$DAY_TO" -v amt="$AMOUNT" -v sid="$CLAUDE_STAFF_ID" <<'SQL' 2>&1
+          begin;
+          insert into staff(id, name, email, role_id, active) values (:'sid', 'Claude (مساعد)', null, 'fulfillment', true)
+          on conflict (id) do nothing;
+          select set_config('request.jwt.claims', json_build_object('sub', :'sid', 'role', 'authenticated', 'aal', 'aal2')::text, true);
+          select set_config('request.jwt.claim.sub', :'sid', true);
+          select set_config('x.d1', :'d1', true), set_config('x.d2', :'d2', true), set_config('x.amt', :'amt', true);
+          do $$
+          declare d1 date := current_setting('x.d1')::date; d2 date := current_setting('x.d2')::date;
+                  total numeric := current_setting('x.amt')::numeric; n int; base numeric; d date; amt numeric;
+          begin
+            if d2 < d1 then raise exception 'bad_range'; end if;
+            if exists (select 1 from acc_ads_days where day between d1 and d2) then raise exception 'exists: ads already entered in this range'; end if;
+            if exists (select 1 from generate_series(d1, d2, interval '1 day') g where month_closed(g::date)) then raise exception 'month_closed'; end if;
+            n := d2 - d1 + 1;
+            base := round(total / n, 2);
+            for d in select g::date from generate_series(d1, d2, interval '1 day') g loop
+              amt := case when d = d2 then total - base * (n - 1) else base end;
+              insert into acc_ads_days(day, usd) values (d, amt);
+              perform log_audit('acc.ads', 'ads', d::text, null, jsonb_build_object('usd', amt));
+            end loop;
+          end $$;
+          select 'result=' || count(*) || ' days usd_sum=' || sum(usd) from acc_ads_days where day between :'d1'::date and :'d2'::date;
+          commit;
+          SQL
+          ); then
+            echo "$out" | grep -E 'ERROR|exists|month_closed|bad_range' | head -3 | sed -E 's/^/::error::/'
+            exit 1
+          fi
+          echo "$out" | grep 'result=' | while IFS= read -r l; do echo "::notice::$l"; done
+          psql -qtA -v d1="$DAY_FROM" -v d2="$DAY_TO" <<'SQL' | while IFS= read -r l; do echo "::notice::$l"; done
+          select format('ads_day %s usd=%s', day, usd) from acc_ads_days where day between :'d1'::date and :'d2'::date order by day;
+          SQL
+
