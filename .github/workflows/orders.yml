@@ -1,0 +1,120 @@
+# أداة الطلبات للمساعد (Claude): عرض الطلبات وتغيير حالتها بدون الدخول للوحة التحكم
+# - تشتغل يدوياً فقط (workflow_dispatch) من حساب عنده صلاحية على المستودع
+# - تستخدم باسورد القاعدة من أسرار GitHub (SUPABASE_DB_PASSWORD) وما يظهر في أي سجل
+# - تغيير الحالة يمر بنفس دالة لوحة التحكم set_order_status (نفس الانتقالات المسموحة، خصم المخزون، حدث Meta، سجل التدقيق)
+#   باسم موظف خاص «Claude (مساعد)» بدور مسؤول تجهيز الطلبات، بدون حساب دخول
+# - المستودع عام: السجلات ما فيها اسم العميل ولا رقمه ولا عنوانه أبداً
+name: orders
+on:
+  workflow_dispatch:
+    inputs:
+      action:
+        description: "list = آخر الطلبات • show = طلب واحد • set_status = تغيير الحالة"
+        type: choice
+        options: [list, show, set_status]
+        default: list
+      order_no:
+        description: "رقم الطلب (مثل SLV-261211-ABCD) — لـ show و set_status"
+        required: false
+      status:
+        description: "الحالة الجديدة — لـ set_status فقط"
+        type: choice
+        options: ["-", confirmed, preparing, ready, shipped, delivered, cancelled, returned, pending]
+        default: "-"
+      note:
+        description: "ملاحظة داخلية مع التغيير (اختياري)"
+        required: false
+      filter:
+        description: "لـ list: حالة معينة أو all"
+        required: false
+        default: all
+concurrency: { group: orders, cancel-in-progress: false }
+permissions: { contents: read }
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    env:
+      PGHOST: aws-0-ap-south-1.pooler.supabase.com
+      PGPORT: "5432"
+      PGDATABASE: postgres
+      PGUSER: postgres.scitpkarcrhhpzkgfgdv
+      PGSSLMODE: require
+      PGPASSWORD: ${{ secrets.SUPABASE_DB_PASSWORD }}
+      # المدخلات تمر كمتغيرات بيئة (ما تنحط داخل السكربت مباشرة)
+      ACTION: ${{ inputs.action }}
+      ORDER_NO: ${{ inputs.order_no }}
+      NEW_STATUS: ${{ inputs.status }}
+      NOTE: ${{ inputs.note }}
+      FILTER: ${{ inputs.filter }}
+      # موظف «Claude (مساعد)» — معرف ثابت بدون حساب دخول
+      CLAUDE_STAFF_ID: 7c1a0d2e-5b3f-4e8a-9c6d-c1a0de000001
+    steps:
+      - name: التحقق من المدخلات
+        run: |
+          test -n "$PGPASSWORD" || { echo "::error::السر SUPABASE_DB_PASSWORD مو موجود"; exit 1; }
+          ORDER_NO=$(printf '%s' "$ORDER_NO" | tr -d '[:space:]' | tr '[:lower:]' '[:upper:]')
+          if [ "$ACTION" != "list" ]; then
+            [[ "$ORDER_NO" =~ ^[A-Z0-9-]{4,40}$ ]] || { echo "::error::رقم الطلب غير صحيح"; exit 1; }
+          fi
+          if [ "$ACTION" = "set_status" ] && [ "$NEW_STATUS" = "-" ]; then echo "::error::اختر الحالة الجديدة"; exit 1; fi
+          [[ "$FILTER" =~ ^(all|new|pending|confirmed|preparing|ready|shipped|delivered|cancelled|returned)$ ]] || FILTER=all
+          echo "ONO=$ORDER_NO" >> $GITHUB_ENV
+          echo "FLT=$FILTER" >> $GITHUB_ENV
+
+      - name: آخر الطلبات
+        if: inputs.action == 'list'
+        run: |
+          psql -v ON_ERROR_STOP=1 -qtA -v f="$FLT" <<'SQL' | while IFS= read -r l; do echo "::notice::$l"; done
+          select format('%s | %s | %s AED | pay=%s/%s | items=%s | %s',
+                 o.order_no, o.status, o.total, o.payment_method, o.payment_status,
+                 (select string_agg((x->>'id') || coalesce(':' || nullif(x->>'opt',''), '') || ' x' || (x->>'qty'), ', ') from jsonb_array_elements(o.items) x),
+                 to_char(o.created_at at time zone 'Asia/Dubai', 'MM-DD HH24:MI'))
+          from orders o
+          where :'f' = 'all' or o.status::text = :'f'
+          order by o.created_at desc limit 20;
+          SQL
+
+      - name: عرض الطلب
+        if: inputs.action == 'show' || inputs.action == 'set_status'
+        run: |
+          out=$(psql -v ON_ERROR_STOP=1 -qtA -v no="$ONO" <<'SQL'
+          select format('order=%s status=%s total=%s subtotal=%s discount=%s shipping=%s pay=%s/%s source=%s kind=%s inv=%s created=%s next=%s',
+                 o.order_no, o.status, o.total, o.subtotal, o.discount, o.shipping, o.payment_method, o.payment_status, o.source, coalesce(o.kind::text,'-'),
+                 coalesce((select invoice_no from invoices i where i.order_id = o.id), '-'),
+                 to_char(o.created_at at time zone 'Asia/Dubai', 'YYYY-MM-DD HH24:MI'),
+                 array_to_string(allowed_next(o.status), ','))
+          from orders o where o.order_no = :'no'
+          union all
+          select 'item ' || (x->>'id') || coalesce(' opt=' || nullif(x->>'opt',''), '') || ' qty=' || (x->>'qty') || case when (x->>'bundle')::boolean then ' (bundle)' else '' end
+          from orders o, jsonb_array_elements(o.items) x where o.order_no = :'no'
+          union all
+          select 'event ' || to_char(e.created_at at time zone 'Asia/Dubai', 'MM-DD HH24:MI') || ' ' || e.kind || ':' || e.name
+          from orders o join order_events e on e.order_id = o.id where o.order_no = :'no';
+          SQL
+          )
+          [ -n "$out" ] || { echo "::error::الطلب $ONO مو موجود"; exit 1; }
+          echo "$out" | while IFS= read -r l; do echo "::notice::$l"; done
+
+      - name: تغيير الحالة
+        if: inputs.action == 'set_status'
+        run: |
+          set -o pipefail
+          if ! out=$(psql -v ON_ERROR_STOP=1 -qtA -v no="$ONO" -v st="$NEW_STATUS" -v note="$NOTE" -v sid="$CLAUDE_STAFF_ID" <<'SQL' 2>&1
+          begin;
+          insert into staff(id, name, email, role_id, active) values (:'sid', 'Claude (مساعد)', null, 'fulfillment', true)
+          on conflict (id) do nothing;
+          select set_config('request.jwt.claims', json_build_object('sub', :'sid', 'role', 'authenticated', 'aal', 'aal2')::text, true);
+          select set_config('request.jwt.claim.sub', :'sid', true);
+          select 'result=' || set_order_status((select id from orders where order_no = :'no'), :'st'::order_status, nullif(:'note', ''))::text;
+          commit;
+          SQL
+          ); then
+            echo "$out" | grep -E 'ERROR|forbidden|bad_transition|not_found' | head -3 | sed -E 's/^/::error::/'
+            exit 1
+          fi
+          echo "$out" | grep 'result=' | while IFS= read -r l; do echo "::notice::$l"; done
+          now=$(psql -qtA -v no="$ONO" <<'SQL'
+          select order_no || ' status=' || status || ' pay=' || payment_status from orders where order_no = :'no';
+          SQL
+          )
+          echo "::notice::now=$now"
