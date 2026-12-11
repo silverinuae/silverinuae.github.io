@@ -1,0 +1,152 @@
+# تقرير الحسابات اليومي: كل يوم الساعة 11 بالليل (دبي) يوصل إيميل لبريد المتجر
+# - قراءة فقط: نفس أرقام صفحة الحسابات (acc_report / acc_ledger) + تنبيهات على الأخطاء والنواقص
+# - الحسابات تُقرأ داخل معاملة تُلغى (rollback) بصلاحية عرض مؤقتة لموظف «Claude (مساعد)»، فما يتغير أي شي في القاعدة
+# - المستودع عام: الإيميل والسجلات ما فيها اسم عميل ولا رقمه ولا عنوانه (رقم الطلب والمبلغ فقط)
+name: finance-report
+on:
+  schedule: [{ cron: "0 19 * * *" }]   # 23:00 بتوقيت دبي
+  workflow_dispatch:
+    inputs:
+      day:
+        description: "يوم التقرير (YYYY-MM-DD) — فاضي = اليوم بتوقيت دبي"
+        required: false
+concurrency: { group: finance-report, cancel-in-progress: false }
+permissions: { contents: read }
+jobs:
+  report:
+    runs-on: ubuntu-latest
+    env:
+      PGHOST: aws-0-ap-south-1.pooler.supabase.com
+      PGPORT: "5432"
+      PGDATABASE: postgres
+      PGUSER: postgres.scitpkarcrhhpzkgfgdv
+      PGSSLMODE: require
+      PGPASSWORD: ${{ secrets.SUPABASE_DB_PASSWORD }}
+      RESEND_API_KEY: ${{ secrets.RESEND_API_KEY }}
+      DAY_IN: ${{ inputs.day }}
+      CLAUDE_STAFF_ID: 7c1a0d2e-5b3f-4e8a-9c6d-c1a0de000001
+    steps:
+      - name: بناء التقرير
+        run: |
+          set -o pipefail
+          D=$(TZ=Asia/Dubai date +%F)
+          if [[ "$DAY_IN" =~ ^20[0-9]{2}-[01][0-9]-[0-3][0-9]$ ]]; then D="$DAY_IN"; fi
+          echo "D=$D" >> $GITHUB_ENV
+          psql -v ON_ERROR_STOP=1 -qtA -v d="$D" -v sid="$CLAUDE_STAFF_ID" > report.html <<'SQL'
+          begin;
+          insert into staff(id, name, email, role_id, active) values (:'sid', 'Claude (مساعد)', null, 'fulfillment', true) on conflict (id) do nothing;
+          update staff set extra_perms = array_append(extra_perms, 'finance.view') where id = :'sid' and not ('finance.view' = any(extra_perms));
+          select set_config('request.jwt.claims', json_build_object('sub', :'sid', 'role', 'authenticated', 'aal', 'aal2')::text, true) \g /dev/null
+          select set_config('request.jwt.claim.sub', :'sid', true) \g /dev/null
+          with lbl(k, v) as (values ('new','جديد'),('pending','بانتظار التأكيد'),('confirmed','مؤكد'),('preparing','قيد التجهيز'),('ready','جاهز للشحن'),
+                 ('shipped','مع المندوب'),('delivered','تم التوصيل'),('cancelled','ملغي'),('returned','مرتجع'),
+                 ('paid','مدفوع'),('unpaid','غير مدفوع'),('refunded','مسترجع'),('cod','كاش عند الاستلام'),('link','رابط دفع'),('transfer','تحويل')
+          ), p as (
+            select :'d'::date as d, date_trunc('month', :'d'::date)::date as m1, acc_cfg() as cfg
+          ), r as (
+            select p.*, acc_report(p.d, p.d) as rd, acc_report(p.m1, p.d) as rm, acc_ledger() as led from p
+          ), esc as (
+            select r.*,
+              (select coalesce(string_agg(format('<tr><td>%s</td><td>%s</td></tr>', replace(replace(replace(k, '&', '&amp;'), '<', '&lt;'), '>', '&gt;'), v), '' order by (v::text)::numeric desc), '')
+                 from jsonb_each(r.rm->'ex') e(k, v)) as ex_rows
+            from r
+          ), alerts as (
+            select string_agg(a, '' order by ord) as html from (
+              -- 1) روابط/تحويل مؤكدة وما اندفعت من يومين أو أكثر
+              select 1 as ord, format('<li>الطلب %s (%s درهم، %s) حالته %s وما اندفع من %s يوم</li>', o.order_no, o.total, coalesce((select v from lbl where k = o.payment_method), o.payment_method), coalesce((select v from lbl where k = o.status::text), o.status::text),
+                     (now()::date - o.created_at::date)) as a
+              from orders o where not o.is_test and o.payment_method <> 'cod' and o.payment_status <> 'paid'
+                and o.status in ('confirmed','preparing','ready','shipped','delivered') and o.created_at < now() - interval '2 days'
+              union all
+              -- 2) طلبات ما تأكدت من أكثر من 24 ساعة
+              select 2, format('<li>الطلب %s (%s درهم) لسه %s من %s ساعة</li>', o.order_no, o.total, coalesce((select v from lbl where k = o.status::text), o.status::text), floor(extract(epoch from now() - o.created_at) / 3600))
+              from orders o where not o.is_test and o.status in ('new','pending') and o.created_at < now() - interval '24 hours'
+              union all
+              -- 3) أيام الشهر بدون إنفاق إعلانات مسجل
+              select 3, format('<li>أيام بدون إنفاق إعلانات مسجل هذا الشهر: %s — %s</li>', string_agg(to_char(g, 'DD'), '، ' order by g),
+                     case when coalesce((max(esc.cfg->>'ads_usd'))::numeric, 0) > 0 then 'النظام يحسب لكل يوم منها ' || max(esc.cfg->>'ads_usd') || '$ افتراضي' else 'محسوبة صفر' end)
+              from esc, generate_series(greatest(esc.m1, coalesce((esc.cfg->>'ads_start')::date, esc.m1)), esc.d, interval '1 day') g
+              where not exists (select 1 from acc_ads_days a where a.day = g::date) and not exists (select 1 from ad_spend s where s.day = g::date)
+              having count(*) > 0
+              union all
+              -- 4) منتجات في طلبات الشهر بدون تكلفة
+              select 4, format('<li>%s قطعة في طلبات الشهر بدون تكلفة مسجلة، فالربح طالع أعلى من الحقيقي. أضف التكلفة من صفحة المنتجات.</li>', (esc.rm->'T'->>'cogs_unknown'))
+              from esc where coalesce((esc.rm->'T'->>'cogs_unknown')::int, 0) > 0
+              union all
+              -- 5) مخزون بالسالب أو محجوز أكثر من الموجود
+              select 5, format('<li>المخزون بالسالب: %s (موجود %s، محجوز %s)</li>', s.sku, s.on_hand, s.reserved)
+              from stock_items s where s.track and (s.on_hand < 0 or s.on_hand - s.reserved < 0)
+              union all
+              -- 6) مصروفات مكررة (نفس اليوم والنوع والمبلغ)
+              select 6, format('<li>مصروف مكرر محتمل: %s — %s — %s درهم (%s مرات)</li>', e.day, replace(replace(e.category, '<', '&lt;'), '>', '&gt;'), e.amount, count(*))
+              from esc, acc_expenses e where e.day between esc.m1 and esc.d group by e.day, e.category, e.amount having count(*) > 1
+              union all
+              -- 7) طلبات اليوم وإعلانات اليوم ما انسجلت
+              select 7, '<li>إعلانات اليوم ما انسجلت بعد في خانة الإعلانات.</li>'
+              from esc where not exists (select 1 from acc_ads_days a where a.day = esc.d) and not exists (select 1 from ad_spend s where s.day = esc.d)
+            ) z
+          ), openpay as (
+            select string_agg(format('<li>%s — %s درهم — %s — %s</li>', o.order_no, o.total, coalesce((select v from lbl where k = o.payment_method), o.payment_method), coalesce((select v from lbl where k = o.status::text), o.status::text)), '' order by o.created_at) as html, count(*) as n
+            from orders o where not o.is_test and o.payment_method <> 'cod' and o.payment_status <> 'paid' and o.status not in ('cancelled','returned')
+          ), lowstock as (
+            select string_agg(format('%s (%s)', s.sku, s.on_hand - s.reserved), '، ' order by s.on_hand - s.reserved) as txt
+            from stock_items s where s.track and s.on_hand - s.reserved between 0 and s.low_threshold
+          ), today as (
+            select string_agg(format('<tr><td>%s</td><td>%s</td><td>%s</td><td>%s درهم</td></tr>', status, payment_status, n, t), '' order by status) as rows
+            from (select coalesce((select v from lbl where k = o.status::text), o.status::text) status, coalesce((select v from lbl where k = o.payment_status), o.payment_status) payment_status, count(*) n, sum(o.total) t from esc, orders o
+                  where not o.is_test and o.inv_date = esc.d group by 1, 2) q
+          )
+          select format($h$<div dir="rtl" style="font-family:Tahoma,Arial,sans-serif;font-size:14px;line-height:1.8;color:#1a1a2e">
+          <h2 style="color:#1f2a44">تقرير الحسابات اليومي — %1$s</h2>
+          <h3>اليوم</h3>
+          <table cellpadding="6" style="border-collapse:collapse">
+          <tr><td>الطلبات المؤكدة</td><td><b>%2$s</b></td></tr><tr><td>المبيعات</td><td><b>%3$s درهم</b></td></tr>
+          <tr><td>تكلفة المنتجات</td><td>%4$s</td></tr><tr><td>رسوم المندوب والدفع</td><td>%5$s</td></tr>
+          <tr><td>الإعلانات</td><td>%6$s</td></tr><tr><td>المصاريف الثابتة</td><td>%7$s</td></tr><tr><td>مصروفات أخرى</td><td>%8$s</td></tr>
+          <tr><td>صافي الربح</td><td><b>%9$s درهم</b></td></tr></table>
+          <h3>من أول الشهر لليوم</h3>
+          <table cellpadding="6" style="border-collapse:collapse">
+          <tr><td>الطلبات المؤكدة</td><td><b>%10$s</b></td></tr><tr><td>المبيعات</td><td><b>%11$s درهم</b></td></tr>
+          <tr><td>كاش / أونلاين</td><td>%12$s / %13$s</td></tr>
+          <tr><td>تكلفة المنتجات</td><td>%14$s</td></tr><tr><td>رسوم المندوب والدفع</td><td>%15$s</td></tr>
+          <tr><td>الإعلانات</td><td>%16$s</td></tr><tr><td>المصاريف الثابتة</td><td>%17$s</td></tr><tr><td>مصروفات أخرى</td><td>%18$s</td></tr>
+          <tr><td>صافي الربح</td><td><b>%19$s درهم</b></td></tr><tr><td>طلبات لسه ما تأكدت</td><td>%20$s</td></tr></table>
+          <h3>تنبيهات</h3><ul>%21$s</ul>
+          <h3>طلبات اليوم حسب الحالة والدفع</h3>
+          <table cellpadding="6" style="border-collapse:collapse">%22$s</table>
+          <h3>روابط وتحويلات ما اندفعت (%23$s)</h3><ul>%24$s</ul>
+          <h3>المصاريف حسب النوع (الشهر)</h3><table cellpadding="6" style="border-collapse:collapse">%25$s</table>
+          <h3>المندوب</h3><p>الكاش عند المندوب بعد رسومه وبعد المبالغ المستلمة: <b>%26$s درهم</b></p>
+          <p style="color:#666">مخزون قليل: %27$s</p>
+          </div>$h$,
+            esc.d,
+            coalesce(esc.rd->'T'->>'orders', '0'), coalesce(esc.rd->'T'->>'gross', '0'), coalesce(esc.rd->'T'->>'cogs', '0'),
+            round(coalesce((esc.rd->'T'->>'fee')::numeric, 0) + coalesce((esc.rd->'T'->>'pay')::numeric, 0), 2),
+            coalesce(esc.rd->'T'->>'ads', '0'), coalesce(esc.rd->'T'->>'fix', '0'), coalesce(esc.rd->'T'->>'oth', '0'), coalesce(esc.rd->'T'->>'profit', '0'),
+            coalesce(esc.rm->'T'->>'orders', '0'), coalesce(esc.rm->'T'->>'gross', '0'), coalesce(esc.rm->'T'->>'cash', '0'), coalesce(esc.rm->'T'->>'online', '0'),
+            coalesce(esc.rm->'T'->>'cogs', '0'),
+            round(coalesce((esc.rm->'T'->>'fee')::numeric, 0) + coalesce((esc.rm->'T'->>'pay')::numeric, 0), 2),
+            coalesce(esc.rm->'T'->>'ads', '0'), coalesce(esc.rm->'T'->>'fix', '0'), coalesce(esc.rm->'T'->>'oth', '0'), coalesce(esc.rm->'T'->>'profit', '0'),
+            coalesce(esc.rm->'T'->>'unconfirmed', '0'),
+            coalesce(alerts.html, '<li>ما فيه ملاحظات اليوم.</li>'),
+            coalesce(today.rows, '<tr><td>ما فيه طلبات اليوم</td></tr>'),
+            openpay.n, coalesce(openpay.html, '<li>لا يوجد</li>'),
+            coalesce(nullif(esc.ex_rows, ''), '<tr><td>لا يوجد</td></tr>'),
+            coalesce(esc.led->>'bal', '0'),
+            coalesce(lowstock.txt, 'لا يوجد')
+          ) from esc, alerts, openpay, lowstock, today;
+          rollback;
+          SQL
+          sed -i '/^\(BEGIN\|INSERT\|UPDATE\|ROLLBACK\)/d' report.html
+          [ -s report.html ] || { echo "::error::التقرير فاضي"; exit 1; }
+          # ملخص قصير في السجل (بدون بيانات عملاء)
+          sed -e 's/<[^>]*>/ /g' report.html | tr -s ' \n' ' ' | cut -c1-900 | while IFS= read -r l; do echo "::notice::$l"; done
+
+      - name: إرسال الإيميل
+        run: |
+          [ -n "$RESEND_API_KEY" ] || { echo "::error::مفتاح الإيميل مو موجود"; exit 1; }
+          body=$(jq -n --rawfile html report.html --arg subj "تقرير الحسابات اليومي - $D" \
+            '{from: "Silverin Perfumes <orders@silverinperfumes.com>", to: ["perfumesvictory1@gmail.com"], subject: $subj, html: $html}')
+          code=$(curl -s -o resp.txt -w '%{http_code}' -X POST https://api.resend.com/emails -H "Authorization: Bearer $RESEND_API_KEY" -H 'Content-Type: application/json' -d "$body")
+          echo "::notice::resend=$code $(head -c 120 resp.txt)"
+          [ "$code" = "200" ] || exit 1
