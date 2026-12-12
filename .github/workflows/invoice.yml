@@ -12,6 +12,10 @@ on:
       reply_key:
         description: "المفتاح العام للمساعد (base64 PEM) لتشفير رابط الفاتورة"
         required: true
+      order_no:
+        description: "اختياري: رقم طلب موجود (SLV-…) يرجع رابط فاتورته مشفّر بدل إنشاء فاتورة جديدة"
+        required: false
+        default: ""
 concurrency: { group: invoice, cancel-in-progress: false }
 permissions: { contents: write }   # يكتب المفتاح العام المؤقت في فرع inbox بس
 jobs:
@@ -28,8 +32,25 @@ jobs:
       REPLY_KEY: ${{ inputs.reply_key }}
       CLAUDE_STAFF_ID: 7c1a0d2e-5b3f-4e8a-9c6d-c1a0de000001
       GH_TOKEN: ${{ github.token }}
+      ORDER_NO: ${{ inputs.order_no }}
     steps:
+      - name: رابط فاتورة طلب موجود
+        if: inputs.order_no != ''
+        run: |
+          set -o pipefail; umask 077; mkdir -p "$RUNNER_TEMP/k"; cd "$RUNNER_TEMP/k"
+          printf '%s' "$REPLY_KEY" | base64 -d > reply.pem
+          openssl pkey -pubin -in reply.pem -noout || { echo "::error::reply_key غير صحيح"; exit 1; }
+          [[ "$ORDER_NO" =~ ^SLV-[0-9]{6}-[A-Z0-9]{4}$ ]] || { echo "::error::رقم الطلب غير صحيح"; exit 1; }
+          tok=$(psql -qtA -v no="$ORDER_NO" <<'SQL'
+          select i.token from invoices i join orders o on o.id = i.order_id where o.order_no = :'no' order by i.issued_at desc limit 1;
+          SQL
+          )
+          [ -n "$tok" ] || { echo "::error::ما لقيت فاتورة لهالطلب"; exit 1; }
+          echo "::add-mask::$tok"
+          echo "::notice::order=$ORDER_NO token_len=${#tok}"
+          echo "::notice::LINK_ENC $(printf '%s' "https://silverinperfumes.com/i/?t=$tok" | openssl pkeyutl -encrypt -pubin -inkey reply.pem -pkeyopt rsa_padding_mode:oaep -pkeyopt rsa_oaep_md:sha256 | base64 -w0)"
       - name: مفتاح مؤقت
+        if: inputs.order_no == ''
         run: |
           umask 077; mkdir -p "$RUNNER_TEMP/k"
           printf '%s' "$REPLY_KEY" | base64 -d > "$RUNNER_TEMP/k/reply.pem"
@@ -43,6 +64,7 @@ jobs:
           git add inbox && git commit -qm "runner key ${GITHUB_RUN_ID}" && git push -q "$u" HEAD:inbox
           echo "::notice::runner key published"
       - name: انتظار الملف المشفر
+        if: inputs.order_no == ''
         run: |
           cd "$RUNNER_TEMP/k/g"
           f="inbox/${GITHUB_RUN_ID}.enc"
@@ -52,6 +74,7 @@ jobs:
           done
           echo "::error::ما وصل الملف"; exit 1
       - name: فك التشفير والحفظ
+        if: inputs.order_no == ''
         run: |
           set -o pipefail
           cd "$RUNNER_TEMP/k"
