@@ -326,84 +326,132 @@
   /* ===== Pick list (تقرير المنتجات): total pieces per product for selected orders ===== */
   // orders: [{order_no, items}], bundleItems: [{bundle_id, product_id, opt, qty}],
   // nm: {pn(productId), bn(bundleId), on(productId, opt)} name helpers from the admin.
+  // orders: [{order_no, items, kind, pricing, status, emirate, total, paid, payment_method, payment_status, order_type, items_in}]
+  // bundleItems: [{bundle_id, product_id, opt, qty}], nm: {pn(productId), bn(bundleId), on(productId, opt)} من اللوحة.
+  // الطلبات الملغية والمرتجعة ما تنحسب (تطلع كتنبيه بس).
   window.slvPickData = function (orders, bundleItems, nm) {
-    var comp = {}, lines = {}, bundles = {}, total = 0;
+    var comp = {}, lines = {}, bundles = {}, back = {}, total = 0, skip = [], rows = [], cod = 0, codN = 0;
     (bundleItems || []).forEach(function (r) { (comp[r.bundle_id] = comp[r.bundle_id] || []).push(r); });
-    function add(key, name, q) {
-      if (!lines[key]) lines[key] = { n: name, q: 0 };
-      lines[key].q += q; total += q;
+    if (!window.slvBI || !window.slvBI.length) window.slvBI = bundleItems || [];
+    function add(map, key, name, opt, q) {
+      if (!map[key]) map[key] = { n: name, o: opt || "", q: 0 };
+      map[key].q += q;
+      if (map === lines) total += q;
     }
-    function pname(pid, opt) { return nm.pn(pid) + (opt ? " — " + nm.on(pid, opt) : ""); }
+    function addItem(map, it) {
+      var q = Number(it.qty) || 0, opt = it.opt || "";
+      if (!q) return;
+      if (it.bundle) {
+        if (map === lines) { var bq = bundles[it.id] = bundles[it.id] || { n: nm.bn(it.id), q: 0 }; bq.q += q; }
+        var cs = comp[it.id];
+        if (cs && cs.length) cs.forEach(function (c) { add(map, c.product_id + ":" + (c.opt || ""), nm.pn(c.product_id), c.opt ? nm.on(c.product_id, c.opt) : "", q * (Number(c.qty) || 1)); });
+        else add(map, "b:" + it.id, nm.bn(it.id) + " (عرض)", "", q);
+      } else add(map, it.id + ":" + opt, nm.pn(it.id), opt ? nm.on(it.id, opt) : "", q);
+    }
     (orders || []).forEach(function (o) {
-      (o.items || []).forEach(function (it) {
-        var q = Number(it.qty) || 0, opt = it.opt || "";
-        if (!q) return;
-        if (it.bundle) {
-          var bq = bundles[it.id] = bundles[it.id] || { n: nm.bn(it.id), q: 0 };
-          bq.q += q;
-          var cs = comp[it.id];
-          if (cs && cs.length) {
-            cs.forEach(function (c) { add(c.product_id + ":" + (c.opt || ""), pname(c.product_id, c.opt || ""), q * (Number(c.qty) || 1)); });
-          } else add("b:" + it.id, nm.bn(it.id) + " (عرض)", q);
-        } else add(it.id + ":" + opt, pname(it.id, opt), q);
-      });
+      if (o.status === "cancelled" || o.status === "returned") { skip.push(o.order_no); return; }
+      (o.items || []).forEach(function (it) { addItem(lines, it); });
+      (o.items_in || []).forEach(function (it) { addItem(back, it); });
       // بنود الفاتورة اليدوية المكتوبة باليد (بدون منتج مربوط) ما تكون في items، فنضيفها باسمها
       if (o.kind && o.kind !== "web") {
         ((o.pricing && o.pricing.inv) || []).forEach(function (l) {
           var q = Number(l.q) || 0;
-          if (!l.pid && !l.r && q > 0 && String(l.d || "").trim()) add("t:" + window.slvNorm(l.d), String(l.d).trim(), q);
+          if (!l.pid && q > 0 && String(l.d || "").trim()) add(l.r ? back : lines, "t:" + window.slvNorm(l.d), String(l.d).trim(), "", q);
         });
       }
+      var L = window.slvLines(o).filter(function (x) { return !x.ret; });
+      var pc = L.reduce(function (a, x) { return a + pcs(x); }, 0);
+      var due = window.slvDue({ type: o.order_type, pm: o.payment_method, ps: o.payment_status, total: o.total, paid: o.paid });
+      if (due > 0) { cod += due; codN++; }
+      var z = zone(o.emirate);
+      rows.push({ no: o.order_no, z: z ? z[0] : "—", pc: pc, due: due, paid: o.payment_status === "paid", type: o.order_type || "sale", st: o.status });
     });
-    var byQ = function (a, b) { return b.q - a.q || String(a.n).localeCompare(String(b.n), "ar"); };
+    var byQ = function (a, b) { return b.q - a.q || String(a.n + a.o).localeCompare(String(b.n + b.o), "ar"); };
+    var vals = function (m) { return Object.keys(m).map(function (k) { return m[k]; }).sort(byQ); };
+    rows.sort(function (a, b) { return String(a.no).localeCompare(String(b.no)); });
+    var opc = rows.reduce(function (a, r) { return a + r.pc; }, 0);
     return {
-      orders: (orders || []).map(function (o) { return o.order_no; }).sort(),
-      lines: Object.keys(lines).map(function (k) { return lines[k]; }).sort(byQ),
-      bundles: Object.keys(bundles).map(function (k) { return bundles[k]; }).sort(byQ),
-      total: total
+      orders: rows.map(function (r) { return r.no; }),
+      rows: rows, skipped: skip.sort(),
+      lines: vals(lines).map(function (l) { return { n: l.o ? l.n + " — " + l.o : l.n, p: l.n, o: l.o, q: l.q }; }),
+      bundles: vals(bundles), back: vals(back).map(function (l) { return { n: l.o ? l.n + " — " + l.o : l.n, q: l.q }; }),
+      total: total, orderPieces: opc, cod: Math.round(cod * 100) / 100, codN: codN
     };
   };
 
   var PCSS = [
-    "@page{size:4in 6in;margin:5mm 4mm}",
+    "@page{size:4in 6in;margin:4mm 3.5mm}",
     "*{box-sizing:border-box}",
     "html,body{margin:0;padding:0;background:#fff;color:#000;-webkit-print-color-adjust:exact;print-color-adjust:exact}",
     "body{font-family:system-ui,-apple-system,'Segoe UI',Tahoma,'Noto Sans Arabic',Arial,sans-serif;direction:rtl}",
     ".pk{width:100%}",
-    ".ph1{display:flex;justify-content:space-between;align-items:baseline;border-bottom:.8mm solid #000;padding-bottom:1.5mm}",
-    ".ph1 h1{font-size:17pt;margin:0;font-weight:800}",
-    ".ph1 span{font-size:8.5pt;direction:ltr}",
-    ".sm{display:flex;gap:2mm;margin:2mm 0}",
-    ".sm div{flex:1;border:.5mm solid #000;text-align:center;padding:1mm;font-size:9pt;font-weight:700}",
-    ".sm b{display:block;font-size:18pt;line-height:1.1}",
+    ".hd{display:table;width:100%;border-bottom:.5mm solid #000;padding-bottom:1.4mm}",".hd>div{display:table-cell;vertical-align:middle}",
+    ".hd img{height:9.5mm;width:auto;filter:grayscale(1) contrast(4);vertical-align:middle;margin-left:1.6mm}",
+    ".hd .tt{font-size:13pt;font-weight:900;line-height:1.1;vertical-align:middle;display:inline-block}",
+    ".hd .tt small{display:block;font:700 6.8pt/1.3 Arial,sans-serif;letter-spacing:.8px;direction:ltr;text-align:right}",
+    ".hd .dt{text-align:left;direction:ltr;font-size:7.5pt;line-height:1.35;white-space:nowrap}",".hd .dt b{font-size:8.5pt}",
+    ".tl{display:table;table-layout:fixed;width:100%;border-collapse:separate;border-spacing:1.6mm 0;margin:1.8mm -1.6mm 0;width:calc(100% + 3.2mm)}",
+    ".tl>div{display:table-cell;border:.6mm solid #000;border-radius:2mm;text-align:center;padding:1mm .5mm;font-size:7.5pt;font-weight:800;vertical-align:middle}",
+    ".tl>div b{display:block;font:900 20pt/1.05 Arial,sans-serif}",".tl>div.k{background:#000;color:#fff}",
+    ".cash{margin-top:1.8mm;border:.6mm solid #000;border-radius:2mm;display:table;width:100%;padding:1mm 2.4mm}",".cash>span{display:table-cell;vertical-align:middle;font-size:9pt;font-weight:800}",
+    ".cash>span.a{text-align:left;direction:ltr;font:900 15pt/1 Arial,sans-serif;white-space:nowrap}",".cash small{font-size:7pt;font-weight:600}",
+    ".wr{margin-top:1.6mm;border:.45mm dashed #000;border-radius:1.6mm;padding:.8mm 2mm;font-size:8pt;font-weight:700}",".wr span{font-family:'Courier New',monospace;direction:ltr;unicode-bidi:isolate}",
+    "h2{display:table;width:100%;font-size:10pt;font-weight:900;margin:2.6mm 0 .6mm;border-bottom:.45mm solid #000;padding-bottom:.6mm}",
+    "h2>span{display:table-cell}h2>small{display:table-cell;text-align:left;direction:ltr;font:700 6.8pt Arial,sans-serif;letter-spacing:.8px;vertical-align:bottom}",
     "table{width:100%;border-collapse:collapse}",
-    "th{font-size:9pt;text-align:right;border-bottom:.5mm solid #000;padding:1mm 0}",
-    "th.q,td.q{text-align:center;width:17mm}",
-    "td{font-size:13pt;font-weight:700;padding:1.6mm 0;border-bottom:.3mm solid #000;line-height:1.25;vertical-align:middle}",
-    "td.q{font:800 18pt/1 'Courier New',monospace}",
     "tr{break-inside:avoid;page-break-inside:avoid}",
-    "thead{display:table-header-group}",
-    "h2{font-size:10pt;margin:3mm 0 1mm;border-bottom:.4mm solid #000;padding-bottom:.5mm}",
-    ".bd td{font-size:10pt;font-weight:600;padding:1mm 0}.bd td.q{font-size:12pt}",
-    ".on{font:9pt/1.5 'Courier New',monospace;direction:ltr;text-align:right;word-spacing:2mm}",
-    "@media screen{body{background:#cfd3da;padding:10px}.pk{width:4in;margin:0 auto;background:#fff;padding:5mm 4mm;box-shadow:0 2px 10px rgba(0,0,0,.25)}",
+    ".pt td{border-bottom:.25mm solid #000;padding:1.2mm 0;vertical-align:middle}",
+    ".pt td.cb{width:6mm}.pt td.cb i{display:block;width:4mm;height:4mm;border:.45mm solid #000;border-radius:.8mm}",
+    ".pt td.nm{font-size:11.5pt;font-weight:800;line-height:1.2}.pt td.nm small{display:block;font-size:8.5pt;font-weight:600}",
+    ".pt td.q{width:15mm;text-align:left}.pt td.q b{display:inline-block;min-width:11mm;text-align:center;border:.6mm solid #000;border-radius:1.6mm;font:900 15pt/1.25 Arial,sans-serif}",
+    ".ch{margin-top:.6mm;font-size:8.5pt;line-height:1.55}.ch span{display:inline-block;border:.3mm solid #000;border-radius:3mm;padding:0 2mm;margin:0 0 .8mm .8mm;font-weight:700}",
+    ".bk{border:.45mm dashed #000;border-radius:1.6mm;padding:.6mm 2mm;margin-top:.6mm}",".bk td{font-size:9.5pt;font-weight:700;padding:.6mm 0}.bk td.q{text-align:left;font:900 11pt Arial,sans-serif;width:12mm}",
+    ".ot th{font-size:7pt;font-weight:800;text-align:right;border-bottom:.35mm solid #000;padding:.6mm 0}",".ot th.c,.ot td.c{text-align:center}.ot th.l,.ot td.l{text-align:left}",
+    ".ot td{font-size:9pt;font-weight:700;border-bottom:.2mm solid #000;padding:.9mm 0;vertical-align:middle}",
+    ".ot td.no{font:800 9.5pt 'Courier New',monospace;direction:ltr;text-align:right;white-space:nowrap}",
+    ".ot td.z{font:900 9pt Arial,sans-serif;width:11mm}.ot td.p{width:10mm;font:900 10pt Arial,sans-serif}",
+    ".ot td.l{width:19mm;direction:ltr;font:900 9.5pt Arial,sans-serif;white-space:nowrap}.ot td.l.pd{font-size:7.5pt;font-weight:800}",
+    ".ot td .x{display:inline-block;background:#000;color:#fff;border-radius:.8mm;font:800 6.5pt Arial,sans-serif;padding:0 1mm;margin-right:1mm;vertical-align:middle}",
+    ".ok{margin-top:2.2mm;border-top:.5mm solid #000;padding-top:1mm;font-size:8pt;font-weight:800;display:table;width:100%}",".ok>span{display:table-cell}.ok>span.l{text-align:left;direction:ltr;font-size:7pt}",
+    "@media screen{body{background:#cfd3da;padding:10px}.pk{width:4in;margin:0 auto;background:#fff;padding:4mm 3.5mm;box-shadow:0 2px 10px rgba(0,0,0,.25)}",
     ".bar{max-width:4in;margin:0 auto 10px;font-size:13px;line-height:1.5}",
     ".bar button{font:inherit;font-weight:700;padding:8px 18px;border:0;border-radius:8px;background:#14213d;color:#fff;cursor:pointer}}",
     "@media print{.bar{display:none!important}body{padding:0}}"
   ].join("");
 
   function pickHtml(d) {
-    var now = "";
-    try { now = new Date().toLocaleString("en-GB", { timeZone: "Asia/Dubai", day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit" }); } catch (e) {}
-    var rows = d.lines.map(function (l) { return '<tr><td>' + esc(l.n) + '</td><td class="q">' + esc(l.q) + "</td></tr>"; }).join("");
-    var bd = d.bundles.length ? '<h2>العروض داخل الطلبات (مفكوكة فوق)</h2><table class="bd"><tbody>' +
-      d.bundles.map(function (l) { return '<tr><td>' + esc(l.n) + '</td><td class="q">' + esc(l.q) + "</td></tr>"; }).join("") + "</tbody></table>" : "";
-    return '<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><title>تقرير المنتجات</title><style>' + PCSS + "</style></head><body>" +
+    var now = "", day = "";
+    try {
+      var dt = new Date();
+      day = dt.toLocaleDateString("en-GB", { timeZone: "Asia/Dubai", day: "2-digit", month: "2-digit", year: "numeric" });
+      now = dt.toLocaleTimeString("en-GB", { timeZone: "Asia/Dubai", hour: "2-digit", minute: "2-digit" });
+    } catch (e) {}
+    var logo = location.origin + "/assets/logo-dark.png";
+    var rows = d.lines.map(function (l) {
+      return '<tr><td class="cb"><i></i></td><td class="nm">' + esc(l.p || l.n) + (l.o ? "<small>" + esc(l.o) + "</small>" : "") + '</td><td class="q"><b>' + esc(l.q) + "</b></td></tr>";
+    }).join("");
+    var bd = d.bundles.length ? '<h2><span>العروض في الطلبات</span><small>OFFERS · مفكوكة فوق</small></h2><div class="ch">' +
+      d.bundles.map(function (l) { return "<span>" + esc(l.n) + " &times;" + esc(l.q) + "</span>"; }).join("") + "</div>" : "";
+    var bk = d.back && d.back.length ? '<h2><span>&#8617; يرجع من العملاء</span><small>COLLECT · استبدال</small></h2><div class="bk"><table><tbody>' +
+      d.back.map(function (l) { return "<tr><td>" + esc(l.n) + '</td><td class="q">' + esc(l.q) + "</td></tr>"; }).join("") + "</tbody></table></div>" : "";
+    var ot = (d.rows || []).map(function (r) {
+      var x = r.type === "exchange" ? '<span class="x">استبدال</span>' : r.type === "return" ? '<span class="x">استرجاع</span>' : "";
+      var c = r.due > 0 ? esc(money(r.due)) : r.paid ? "PAID" : "—";
+      return '<tr><td class="no">' + esc(r.no) + x + '</td><td class="z c">' + esc(r.z) + '</td><td class="p c">' + esc(r.pc) + '</td><td class="l' + (r.due > 0 ? "" : " pd") + '">' + c + "</td></tr>";
+    }).join("");
+    var good = d.orderPieces === d.total;
+    return '<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><title>تقرير تجهيز الطلبات</title><style>' + PCSS + "</style></head><body>" +
       '<div class="bar"><button id="pb" type="button">طباعة</button> &nbsp; اختر طابعة Phomemo، المقاس 4×6 إنش، الحجم 100%.</div>' +
-      '<div class="pk"><div class="ph1"><h1>تقرير المنتجات</h1><span>' + esc(now) + "</span></div>" +
-      '<div class="sm"><div>الطلبات<b>' + d.orders.length + '</b></div><div>الأصناف<b>' + d.lines.length + '</b></div><div>إجمالي القطع<b>' + d.total + "</b></div></div>" +
-      '<table><thead><tr><th>المنتج</th><th class="q">العدد</th></tr></thead><tbody>' + rows + "</tbody></table>" +
-      bd + '<h2>أرقام الطلبات</h2><div class="on">' + d.orders.map(esc).join(" ") + "</div></div></body></html>";
+      '<div class="pk"><div class="hd"><div><img src="' + esc(logo) + '" alt=""><span class="tt">تقرير تجهيز الطلبات<small>PICK LIST · SILVERIN</small></span></div>' +
+      '<div class="dt"><b>' + esc(day) + "</b><br>" + esc(now) + "</div></div>" +
+      '<div class="tl"><div class="k">إجمالي القطع<b>' + d.total + "</b></div><div>الطلبات<b>" + d.orders.length + "</b></div><div>الأصناف<b>" + d.lines.length + "</b></div></div>" +
+      (d.codN ? '<div class="cash"><span>كاش للتحصيل<br><small>' + d.codN + " طلب دفع عند الاستلام</small></span><span class=\"a\">" + esc(money(d.cod)) + " AED</span></div>" : "") +
+      (d.skipped && d.skipped.length ? '<div class="wr">&#9888; ما انحسب (ملغي أو مرتجع): <span>' + d.skipped.map(esc).join(" ") + "</span></div>" : "") +
+      '<h2><span>المنتجات للتجهيز</span><small>PICK</small></h2><table class="pt"><tbody>' + rows + "</tbody></table>" +
+      bd + bk +
+      '<h2><span>الطلبات</span><small>ORDERS</small></h2><table class="ot"><thead><tr><th>رقم الطلب</th><th class="c">المنطقة</th><th class="c">القطع</th><th class="l">التحصيل</th></tr></thead><tbody>' + ot + "</tbody></table>" +
+      '<div class="ok"><span>' + (good ? "&#10003; قطع الطلبات = إجمالي المنتجات (" + d.total + ")" : "&#9888; فرق: قطع الطلبات " + d.orderPieces + " والمنتجات " + d.total + " — راجع الطلبات") + '</span><span class="l">silverinperfumes.com</span></div>' +
+      "</div></body></html>";
   }
 
   window.slvPick = function (d) {
