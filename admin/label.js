@@ -41,14 +41,20 @@
   }
 
   // ===== تصميم البوليصة (v2): منطقة التوصيل والمبلغ أول شي يشوفه المندوب، QR لواتساب العميل، تشييك المحتويات =====
-  var ZONES = {
-    "دبي": ["DXB", "Dubai"], "أبوظبي": ["AUH", "Abu Dhabi"], "ابوظبي": ["AUH", "Abu Dhabi"], "الشارقة": ["SHJ", "Sharjah"],
-    "عجمان": ["AJM", "Ajman"], "رأس الخيمة": ["RAK", "Ras Al Khaimah"], "راس الخيمة": ["RAK", "Ras Al Khaimah"],
-    "الفجيرة": ["FUJ", "Fujairah"], "أم القيوين": ["UAQ", "Umm Al Quwain"], "ام القيوين": ["UAQ", "Umm Al Quwain"], "العين": ["AAN", "Al Ain"]
-  };
+  // منطقة التوصيل: تقبل العربي والإنجليزي وطرق الكتابة المختلفة (أبو ظبي / ابوظبي / Abu Dhabi …)
+  var ZN = [["DXB", "Dubai", ["دبي", "dubai"]], ["AUH", "Abu Dhabi", ["ابوظبي", "abudhabi"]], ["SHJ", "Sharjah", ["الشارقه", "شارقه", "sharjah", "sharjha"]],
+    ["AJM", "Ajman", ["عجمان", "ajman"]], ["RAK", "Ras Al Khaimah", ["راسالخيمه", "رسالخيمه", "rasalkhaimah", "rak"]], ["FUJ", "Fujairah", ["الفجيره", "فجيره", "fujairah", "fujaira"]],
+    ["UAQ", "Umm Al Quwain", ["امالقيوين", "ummalquwain"]], ["AAN", "Al Ain", ["العين", "alain"]]];
   function zone(em) {
-    var k = String(em || "").trim();
-    return ZONES[k] || null;
+    var k = window.slvNorm(em).replace(/[^a-z\u0621-\u064a]/g, "");
+    if (!k) return null;
+    var hit = null, len = 0;
+    ZN.forEach(function (z) {
+      z[2].forEach(function (a) {
+        if ((k === a || (a.length >= 4 && k.indexOf(a) >= 0)) && a.length > len) { hit = z; len = a.length; }
+      });
+    });
+    return hit ? [hit[0], hit[1]] : null;
   }
   function waNum(p) {
     var d = String(p || "").replace(/\D/g, "");
@@ -121,7 +127,7 @@
     ".bk{margin-top:1.6mm;border:.45mm dashed #000;border-radius:1.6mm;padding:.8mm 1.6mm}",
     ".it li{display:flex;align-items:flex-start;gap:1.6mm;padding:.35mm 0}",
     ".it li i{flex:none;width:3.2mm;height:3.2mm;border:.35mm solid #000;border-radius:.6mm;margin-top:.6mm}",
-    ".it li span{flex:1}",
+    ".it li span{flex:1}",".it li span small{display:block;font-size:7.8pt;font-weight:600;line-height:1.25}",
     ".it li b{flex:none;font-size:9.5pt}",
     ".bcw{border-top:.6mm solid #000;padding-top:1.4mm;text-align:center}",
     ".bc{display:block;width:92mm;height:14mm;margin:0 auto}",
@@ -140,18 +146,31 @@
   var OT = { exchange: { ar: "فاتورة استبدال", en: "EXCHANGE", s: "استبدال", se: "Exchange" }, "return": { ar: "فاتورة استرجاع", en: "RETURN", s: "استرجاع", se: "Return" } };
   window.slvOT = function (t) { return OT[t] || null; };
 
+  // عدد القطع الفعلي للبند: العرض ينحسب بعدد مكوّناته (عرض فيه منتجين = قطعتين)
+  function pcs(it) { return it.pcs != null ? it.pcs : (Number(it.q) || 0); }
+  function li(it) {
+    var sub = it.sub && it.sub.length ? "<small>" + it.sub.map(function (c) { return esc(c.n) + " &times;" + esc(c.q); }).join(" · ") + "</small>" : "";
+    return "<li><i></i><span>" + esc(it.n) + sub + "</span><b>&times;" + esc(it.q) + "</b></li>";
+  }
+  // المبلغ اللي يحصّله المندوب: الإجمالي ناقص المدفوع مسبقاً، للدفع عند الاستلام فقط
+  window.slvDue = function (o) {
+    if (o.type === "return" || o.pm !== "cod" || o.ps === "paid" || o.ps === "refunded") return 0;
+    return Math.max(0, Math.round(((Number(o.total) || 0) - (Number(o.paid) || 0)) * 100) / 100);
+  };
+
   function one(o, i, n) {
     var items = (o.items || []).filter(function (it) { return !it.ret; });
     var back = (o.items || []).filter(function (it) { return it.ret; });
-    var bcount = back.reduce(function (a, it) { return a + (Number(it.q) || 0); }, 0);
-    var count = items.reduce(function (a, it) { return a + (Number(it.q) || 0); }, 0);
+    var bcount = back.reduce(function (a, it) { return a + pcs(it); }, 0);
+    var count = items.reduce(function (a, it) { return a + pcs(it); }, 0);
     var max = 6, shown = items.slice(0, items.length > max ? max - 1 : max).map(function (it) {
-      return "<li><i></i><span>" + esc(it.n) + "</span><b>&times;" + esc(it.q) + "</b></li>";
+      return li(it);
     }).join("");
     if (items.length > max) shown += "<li><i></i><span>+ " + (items.length - max + 1) + " أصناف أخرى (في الفاتورة)</span></li>";
-    var cod = o.type !== "return" && Number(o.total) > 0 && o.pm === "cod" && o.ps !== "paid" && o.ps !== "refunded";
+    var due = window.slvDue(o), cod = due > 0;
     var pay = cod
-      ? '<div class="pay cod"><div class="cap">CASH ON DELIVERY</div><div class="am">' + esc(money(o.total)) + "<small>AED</small></div><div class=\"ar\">حصّل " + esc(money(o.total)) + " درهم من العميل</div></div>"
+      ? '<div class="pay cod"><div class="cap">CASH ON DELIVERY</div><div class="am">' + esc(money(due)) + "<small>AED</small></div><div class=\"ar\">حصّل " + esc(money(due)) + " درهم من العميل</div>" +
+        (Number(o.paid) > 0 ? '<div class="en">مدفوع مسبقاً ' + esc(money(o.paid)) + " من " + esc(money(o.total)) + "</div>" : "") + "</div>"
       : o.ps === "paid"
         ? '<div class="pay ok"><div class="ck">&#10003; PAID</div><div class="ar2">مدفوع مسبقاً</div><div class="en">لا تحصّل أي مبلغ · Do not collect</div></div>'
         : '<div class="pay no"><div class="ar2">لا يوجد مبلغ للتحصيل</div><div class="en">Nothing to collect</div></div>';
@@ -172,7 +191,7 @@
       '<div class="ad">' + esc(o.address) + "</div>" +
       (o.note ? '<div class="nt"><b>ملاحظة:</b> ' + esc(o.note) + "</div>" : "") + "</div>" +
       (qr ? '<div class="qw">' + qr + "امسح للتواصل<br>واتساب العميل</div>" : "") + "</div>" +
-      '<div class="it"><div class="ih"><span>المحتويات · ' + count + " قطعة</span><span class=\"fr\">" + GLASS + "زجاج · قابل للكسر</span></div><ul>" + shown + "</ul>" + (back.length ? '<div class="bk"><div class="ih"><span>&#8617; استلم من العميل · COLLECT</span><span class="fr">' + bcount + " قطعة</span></div><ul>" + back.slice(0, 3).map(function (it) { return "<li><i></i><span>" + esc(it.n) + "</span><b>&times;" + esc(it.q) + "</b></li>"; }).join("") + "</ul></div>" : "") + "</div>" +
+      '<div class="it"><div class="ih"><span>المحتويات · ' + count + " قطعة</span><span class=\"fr\">" + GLASS + "زجاج · قابل للكسر</span></div><ul>" + shown + "</ul>" + (back.length ? '<div class="bk"><div class="ih"><span>&#8617; استلم من العميل · COLLECT</span><span class="fr">' + bcount + " قطعة</span></div><ul>" + back.slice(0, 3).map(li).join("") + "</ul></div>" : "") + "</div>" +
       '<div class="bcw">' + barcode(o.no) + '<div class="on"><span>ORDER</span><b>' + esc(o.no) + "</b><span>" + esc(PMN[o.pm] || "") + "</span></div></div>" +
       '<div class="ft"><span>FROM: Silverin Perfumes · +971 50 876 0798</span><span class="rtl">شكراً لاختيارك سيلفرين</span></div>' +
       "</div>";
@@ -188,12 +207,23 @@
 
   // بنود الطلب للعرض: الفاتورة اليدوية تُعرض من بنود فاتورتها (نفس اللي مكتوب في الفاتورة، حتى البنود المكتوبة باليد
   // اللي ما انربطت بمنتج)، وطلب الموقع من منتجاته.
+  // العرض يطلع باسمه ومعه مكوّناته (من bundle_items اللي تحملها اللوحة في window.slvBI)
+  window.slvComps = function (bid) { return (window.slvBI || []).filter(function (r) { return r.bundle_id === bid; }); };
+  function lineOf(n, q, bid, linked, ret, nameOf) {
+    var L = { n: n, q: q, linked: linked, ret: ret }, cs = bid ? window.slvComps(bid) : [];
+    if (cs.length) {
+      var k = Number(q) || 0;
+      L.sub = cs.map(function (c) { return { n: nameOf ? nameOf({ id: c.product_id, opt: c.opt || "" }) : c.product_id, q: k * (Number(c.qty) || 1) }; });
+      L.pcs = L.sub.reduce(function (a, c) { return a + c.q; }, 0);
+    }
+    return L;
+  }
   window.slvLines = function (e, nameOf) {
     var inv = e && e.pricing && e.pricing.inv;
     if (e && e.kind && e.kind !== "web" && inv && inv.length) {
-      return inv.map(function (l) { return { n: l.d, q: l.q, linked: !!l.pid, ret: !!l.r }; });
+      return inv.map(function (l) { return lineOf(l.d, l.q, l.pid && l.b ? l.pid : null, !!l.pid, !!l.r, nameOf); });
     }
-    return ((e && e.items) || []).map(function (f) { return { n: nameOf ? nameOf(f) : f.id, q: f.qty, linked: true }; });
+    return ((e && e.items) || []).map(function (f) { return lineOf(nameOf ? nameOf(f) : f.id, f.qty, f.bundle ? f.id : null, true, false, nameOf); });
   };
   // نفس الاسم بدون تشكيل/شدة وبدون فرق الهمزات والمسافات — عشان «المعتق» = «المعتّق» و«عبد الله» = «عبدالله»
   window.slvNorm = function (t) {
@@ -252,7 +282,7 @@
       name: d && g.rn ? g.rn : e.customer_name, phone: d && g.rp ? g.rp : e.phone, gift: d,
       emirate: e.emirate, address: e.address, note: e.customer_note,
       items: window.slvLines(e, nameOf),
-      total: e.total, pm: e.payment_method, ps: e.payment_status, type: e.order_type
+      total: e.total, paid: e.paid, pm: e.payment_method, ps: e.payment_status, type: e.order_type
     };
   };
 

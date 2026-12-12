@@ -28,7 +28,7 @@ const pieces = it => it.bundle ? (Number(it.qty) || 0) * (comp[it.id] || [{ qty:
 const manual = o => o.kind && o.kind !== "web";
 const inv = o => (o.pricing && o.pricing.inv) || [];
 
-const out = [], tally = {};
+const out = [], tally = {}, unk = {};
 const flag = (row, code) => { row.f.push(code); tally[code] = (tally[code] || 0) + 1; };
 const manifest = [];
 fs.mkdirSync(outDir, { recursive: true });
@@ -49,7 +49,7 @@ D.orders.forEach((o, idx) => {
   const col = am ? Number(am[1].replace(/,/g, "")) : 0;
   if (Math.abs(col - expCollect) > 0.009) flag(row, `collect label=${col} real=${expCollect}`);
   if (o.payment_status === "paid" && !/class="pay ok"/.test(html)) flag(row, "paid-box-missing");
-  if (!/class="cd">[A-Z]{3}</.test(html)) flag(row, "zone-unknown:" + String(o.emirate || "").length + "chars");
+  if (!/class="cd">[A-Z]{3}</.test(html)) { flag(row, "zone-unknown"); const v = String(o.emirate || "").trim(); const uk = /\d/.test(v) || v.length > 20 ? "<other>" : v; unk[uk] = (unk[uk] || 0) + 1; }
   // أسماء المنتجات: ما تطلع رموز داخلية
   const names = [...html.matchAll(/<li><i><\/i><span>([^<]*)<\/span>/g)].map(x => x[1]);
   names.forEach(n => { if (/^[a-z0-9:_-]+( — .*)?$/.test(n)) flag(row, "raw-id:" + n); });
@@ -79,16 +79,17 @@ fs.writeFileSync(path.join(outDir, "manifest.json"), JSON.stringify(manifest));
 function pickCheck(label, list) {
   if (!list.length) return;
   const d = window.slvPickData(list, BI, nm);
-  const got = {}; d.lines.forEach(l => { got[l.n] = (got[l.n] || 0) + l.q; });
+  const K = n => window.slvNorm(n);
+  const got = {}; d.lines.forEach(l => { got[K(l.n)] = (got[K(l.n)] || 0) + l.q; });
   const exp = {};
-  list.forEach(o => {
-    (o.skus || []).forEach(s => { const [id, opt] = s.sku.split(":"); const n = nm.pn(id) + (opt ? " — " + Zn(id, opt) : ""); exp[n] = (exp[n] || 0) + s.qty; });
-    if (manual(o)) inv(o).forEach(l => { if (!l.pid && !l.r && Number(l.q) > 0 && String(l.d || "").trim()) { const n = String(l.d).trim(); exp[n] = (exp[n] || 0) + Number(l.q); } });
+  list.filter(o => o.status !== "cancelled" && o.status !== "returned").forEach(o => {
+    (o.skus || []).forEach(s => { const [id, opt] = s.sku.split(":"); const n = K(nm.pn(id) + (opt ? " — " + Zn(id, opt) : "")); exp[n] = (exp[n] || 0) + s.qty; });
+    if (manual(o)) inv(o).forEach(l => { if (!l.pid && !l.r && Number(l.q) > 0 && String(l.d || "").trim()) { const n = K(String(l.d).trim()); exp[n] = (exp[n] || 0) + Number(l.q); } });
   });
   const keys = [...new Set([...Object.keys(got), ...Object.keys(exp)])];
   const bad = keys.filter(k => (got[k] || 0) !== (exp[k] || 0)).map(k => `${k}: report=${got[k] || 0} real=${exp[k] || 0}`);
   const expTotal = Object.values(exp).reduce((a, b) => a + b, 0);
-  console.log(`::notice::PICK ${label}: orders=${list.length} lines=${d.lines.length} total report=${d.total} real=${expTotal} ${bad.length ? "MISMATCH " + bad.join(" | ") : "OK"}`);
+  console.log(`::notice::PICK ${label}: orders=${list.length} lines=${d.lines.length} total report=${d.total} real=${expTotal} orderPieces=${d.orderPieces} cod=${d.codN}/${d.cod} skipped=${(d.skipped || []).length} ${bad.length ? "MISMATCH " + bad.join(" | ") : "OK"}`);
   html = ""; window.slvPick(d); fs.writeFileSync(path.join(outDir, `pick-${label}.html`), html);
 }
 const live = D.orders.filter(o => !["cancelled", "returned", "pending"].includes(o.status) && !o.is_test);
@@ -99,3 +100,4 @@ pickCheck("all", D.orders);
 out.forEach(r => console.log(`::notice::${r.no} | ${r.st} | ${r.k}/${r.t} | ${r.pay} | ${r.f.length ? r.f.join("; ") : "OK"}`));
 const codes = {}; Object.keys(tally).forEach(k => { const c = k.replace(/[ =:].*$/, ""); codes[c] = (codes[c] || 0) + tally[k]; });
 console.log("::notice::SUMMARY orders=" + out.length + " " + JSON.stringify(codes).replace(/"/g, ""));
+console.log("::notice::UNKNOWN EMIRATES " + JSON.stringify(unk));
