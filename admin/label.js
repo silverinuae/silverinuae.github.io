@@ -198,6 +198,49 @@
       .replace(/\u0649/g, "\u064A").replace(/\u0629/g, "\u0647").replace(/[\s\u200c-\u200f]+/g, "").toLowerCase();
   };
 
+  // ربط اسم مكتوب باليد بمنتج من القائمة (نفس الاسم أو قريب منه). يرجّع العنصر أو null لو ما فيه تطابق واضح.
+  // cat: [{d, pid, b, opt, u}] — d اسم المنتج/العرض كما في القائمة
+  function mkey(t) { return window.slvNorm(t).replace(/[^0-9a-zء-ي]/g, ""); }
+  function bigr(s) { var a = []; for (var k = 0; k < s.length - 1; k++) a.push(s.substr(k, 2)); return a; }
+  function dice(a, b) {
+    var A = bigr(a), B = bigr(b), m = {}, hit = 0;
+    if (!A.length || !B.length) return 0;
+    A.forEach(function (x) { m[x] = (m[x] || 0) + 1; });
+    B.forEach(function (x) { if (m[x] > 0) { m[x]--; hit++; } });
+    return 2 * hit / (A.length + B.length);
+  }
+  window.slvMatch = function (text, cat) {
+    var t = mkey(text);
+    if (t.length < 3) return null;
+    var E = (cat || []).filter(function (c) { return c && c.pid; }).map(function (c) { return { c: c, k: mkey(c.d) }; })
+      .filter(function (e) { return e.k.length >= 3; });
+    function one(list) { return list.length === 1 ? list[0].c : null; }
+    // 1) نفس الاسم بعد توحيد الكتابة (همزات، تشكيل، مسافات)
+    var ex = E.filter(function (e) { return e.k === t; });
+    if (ex.length) return one(ex);
+    // 2) اسم منتج أو عرض كامل موجود داخل اللي انكتب
+    var inn = E.filter(function (e) { return t.indexOf(e.k) >= 0; });
+    if (inn.length) {
+      var bun = inn.filter(function (e) { return e.c.b; });
+      if (bun.length) return one(bun);
+      return one(inn.filter(function (e) {
+        return !inn.some(function (o) { return o !== e && o.k.length > e.k.length && o.k.indexOf(e.k) >= 0; });
+      }));
+    }
+    // 3) اللي انكتب جزء من اسم منتج واحد بس (مثل «ديوان الخليج»)
+    if (t.length >= 4) {
+      var sub = E.filter(function (e) { return e.k.indexOf(t) >= 0; });
+      if (sub.length) {
+        var subP = sub.filter(function (e) { return !e.c.b; });
+        return one(subP.length ? subP : sub);
+      }
+    }
+    // 4) أقرب اسم بالتشابه، بشرط يكون واضح عن الباقي
+    var sc = E.map(function (e) { return { c: e.c, s: Math.min(t.length, e.k.length) / Math.max(t.length, e.k.length) >= 0.75 ? dice(t, e.k) : 0 }; }).sort(function (a, b) { return b.s - a.s; });
+    if (sc.length && sc[0].s >= 0.72 && (sc.length < 2 || sc[0].s - sc[1].s >= 0.12)) return sc[0].c;
+    return null;
+  };
+
   // Map an order row from the admin to label fields. nameOf(item) gives the product name.
   window.slvFromOrder = function (e, nameOf) {
     var g = e.gift, d = !!(g && g.direct);
