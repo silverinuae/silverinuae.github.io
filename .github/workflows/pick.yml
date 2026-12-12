@@ -43,8 +43,8 @@ jobs:
             'orders', coalesce((select json_agg(x order by x.created_at) from (
               select o.id, o.order_no, o.status, o.kind, o.order_type, o.is_test, o.created_at, o.customer_name, o.phone, o.emirate, o.address,
                      o.customer_note, o.gift, o.payment_method, o.payment_status, o.paid, o.total, o.items, o.items_in, o.pricing
-              from orders o where o.status = any(string_to_array(:'st', ',')) and not coalesce(o.is_test, false)) x), '[]'),
-            'pending', coalesce((select json_agg(o.order_no order by o.created_at) from orders o where o.status in ('pending','new') and not coalesce(o.is_test, false)), '[]'),
+              from orders o where o.status::text = any(string_to_array(:'st', ',')) and not coalesce(o.is_test, false)) x), '[]'),
+            'pending', coalesce((select json_agg(o.order_no order by o.created_at) from orders o where o.status::text in ('pending','new') and not coalesce(o.is_test, false)), '[]'),
             'products', (select json_agg(json_build_object('id', id, 'name_ar', name_ar)) from products),
             'bundles', (select json_agg(json_build_object('id', id, 'name_ar', name_ar)) from bundles),
             'options', (select json_agg(json_build_object('product_id', product_id, 'key', key, 'name_ar', name_ar)) from product_options),
