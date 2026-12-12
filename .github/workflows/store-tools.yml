@@ -16,7 +16,7 @@ on:
       action:
         description: "stock_view • stock_low • stock_set • stock_threshold • price_view • price_set • code_add • code_disable • expense_add • expense_list"
         type: choice
-        options: [stock_view, stock_low, stock_set, stock_threshold, price_view, price_set, code_add, code_disable, expense_add, expense_list]
+        options: [stock_view, stock_low, stock_set, stock_threshold, price_view, price_set, code_add, code_disable, expense_add, expense_list, courier_view]
         default: stock_view
       sku:
         description: "الصنف (مثل oud-dahn أو spray:Blossom أو luban:kilo)"
@@ -344,3 +344,21 @@ jobs:
             exit 1
           fi
           echo "$out" | grep 'result=' | while IFS= read -r l; do echo "::notice::$l"; done
+
+      - name: كشف المندوب (قراءة)
+        if: inputs.action == 'courier_view'
+        run: |
+          psql -v ON_ERROR_STOP=1 -qtA <<'SQL' | while IFS= read -r l; do echo "::notice::$l"; done
+          select set_config('request.jwt.claims', json_build_object('sub', '7c1a0d2e-5b3f-4e8a-9c6d-c1a0de000001', 'role', 'authenticated')::text, false) is null;
+          select 'ledger ' || jsonb_build_object(
+            'exp', coalesce(sum(case when status = 'delivered' and payment_method = 'cod' then total end), 0),
+            'fees', coalesce(sum(case when status in ('shipped','delivered') or (status = 'returned' and coalesce((acc_cfg()->>'ret_courier')::boolean, false)) then acc_courier_at(inv_date) end), 0),
+            'out_cash', coalesce(sum(case when status = 'shipped' and payment_method = 'cod' then total end), 0),
+            'rec', (select coalesce(sum(amount), 0) from acc_remits))::text from orders where not is_test;
+          select 'remits ' || coalesce(string_agg(format('#%s day=%s amount=%s created=%s by=%s legacy=%s', id, day, amount, to_char(created_at at time zone 'Asia/Dubai', 'MM-DD HH24:MI'), coalesce(left(staff_id::text, 8), '-'), coalesce(legacy_id, '-')), '%0A' order by id desc), 'none')
+          from (select * from acc_remits order by id desc limit 15) r;
+          select 'top_cod_delivered ' || coalesce(string_agg(format('%s total=%s inv=%s upd=%s', order_no, total, inv_date, to_char(updated_at at time zone 'Asia/Dubai', 'MM-DD HH24:MI')), '%0A' order by total desc), 'none')
+          from (select * from orders where not is_test and status = 'delivered' and payment_method = 'cod' order by total desc limit 8) o;
+          select 'audit ' || coalesce(string_agg(format('%s %s %s %s', to_char(created_at at time zone 'Asia/Dubai', 'MM-DD HH24:MI'), action, entity_id, left(coalesce(after::text, before::text, ''), 120)), '%0A' order by id desc), 'none')
+          from (select * from audit_log where action like 'acc.remit%' or action = 'order.invoice' or action like 'invoice%' order by id desc limit 15) a;
+          SQL
