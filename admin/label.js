@@ -40,38 +40,95 @@
     } catch (e) { return ""; }
   }
 
+  // ===== تصميم البوليصة (v2): منطقة التوصيل والمبلغ أول شي يشوفه المندوب، QR لواتساب العميل، تشييك المحتويات =====
+  var ZONES = {
+    "دبي": ["DXB", "Dubai"], "أبوظبي": ["AUH", "Abu Dhabi"], "ابوظبي": ["AUH", "Abu Dhabi"], "الشارقة": ["SHJ", "Sharjah"],
+    "عجمان": ["AJM", "Ajman"], "رأس الخيمة": ["RAK", "Ras Al Khaimah"], "راس الخيمة": ["RAK", "Ras Al Khaimah"],
+    "الفجيرة": ["FUJ", "Fujairah"], "أم القيوين": ["UAQ", "Umm Al Quwain"], "ام القيوين": ["UAQ", "Umm Al Quwain"], "العين": ["AAN", "Al Ain"]
+  };
+  function zone(em) {
+    var k = String(em || "").trim();
+    return ZONES[k] || null;
+  }
+  function waNum(p) {
+    var d = String(p || "").replace(/\D/g, "");
+    if (/^05\d{8}$/.test(d)) d = "971" + d.slice(1);
+    else if (/^5\d{8}$/.test(d)) d = "971" + d;
+    else if (/^00/.test(d)) d = d.slice(2);
+    return d.length >= 9 ? d : "";
+  }
+  // QR كـ SVG (مكتبة qrcode-generator، MIT) — لو ما انحملت المكتبة تطلع البوليصة بدون QR
+  function qrSvg(text) {
+    var Q = (typeof window !== "undefined" && window.qrcode) || (typeof qrcode !== "undefined" ? qrcode : null);
+    if (!Q || !text) return "";
+    try {
+      var q = Q(0, "M"); q.addData(text, "Byte"); q.make();
+      var n = q.getModuleCount(), d = "";
+      for (var r = 0; r < n; r++) for (var c = 0; c < n; c++) if (q.isDark(r, c)) d += "M" + c + " " + r + "h1v1h-1z";
+      return '<svg class="qr" xmlns="http://www.w3.org/2000/svg" viewBox="-2 -2 ' + (n + 4) + " " + (n + 4) + '" shape-rendering="crispEdges"><path d="' + d + '" fill="#000"/></svg>';
+    } catch (e) { return ""; }
+  }
+  var GLASS = '<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="#000" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 3h10l-1 8a4 4 0 0 1-8 0z"/><path d="M12 15v6M8 21h8"/><path d="M10.5 6.5l1.5 2-1 1.5 1.5 1.5"/></svg>';
+  var PH = '<svg class="ic s" viewBox="0 0 24 24" fill="#000"><path d="M6.6 10.8a15.1 15.1 0 0 0 6.6 6.6l2.2-2.2a1 1 0 0 1 1-.25 11.4 11.4 0 0 0 3.6.57 1 1 0 0 1 1 1V20a1 1 0 0 1-1 1A17 17 0 0 1 3 4a1 1 0 0 1 1-1h3.5a1 1 0 0 1 1 1c0 1.25.2 2.45.57 3.57a1 1 0 0 1-.25 1z"/></svg>';
+
   var CSS = [
     "@page{size:4in 6in;margin:0}",
     "*{box-sizing:border-box}",
     "html,body{margin:0;padding:0;background:#fff;color:#000;-webkit-print-color-adjust:exact;print-color-adjust:exact}",
     "body{font-family:system-ui,-apple-system,'Segoe UI',Tahoma,'Noto Sans Arabic',Arial,sans-serif}",
-    ".lbl{width:4in;height:152mm;padding:3mm 4mm;overflow:hidden;display:flex;flex-direction:column;direction:rtl;background:#fff;page-break-after:always;break-after:page}",
+    ".lbl{width:4in;height:152mm;padding:3mm 3.5mm 2.5mm;overflow:hidden;display:flex;flex-direction:column;gap:1.6mm;direction:rtl;background:#fff;page-break-after:always;break-after:page}",
     ".lbl:last-child{page-break-after:auto;break-after:auto}",
-    ".hd,.ord,.pay,.ft,.typ{flex:none}",
-    ".typ{background:#000;color:#fff;text-align:center;font-size:14pt;font-weight:800;line-height:1.25;padding:1mm 0;margin-top:1.5mm}",
-    ".typ small{display:block;font-size:8.5pt;letter-spacing:1px;direction:ltr}",
-    ".hd{display:flex;align-items:center;justify-content:space-between;gap:3mm;border-bottom:.6mm solid #000;padding-bottom:1.5mm}",
-    ".hd img{height:14mm;width:auto;filter:grayscale(1) contrast(4)}",
-    ".snd{font-size:8.5pt;line-height:1.35;text-align:left;direction:ltr}",
-    ".snd b{font-size:10pt}",
-    ".ord{text-align:center;padding:1.5mm 0 1mm;border-bottom:.6mm solid #000}",
-    ".bc{display:block;width:90mm;height:13mm;margin:0 auto}",
-    ".on{font:700 13pt/1.1 'Courier New',monospace;letter-spacing:1px;direction:ltr;margin-top:1mm}",
-    ".dt{font-size:9pt;font-weight:400;letter-spacing:0;margin-inline-start:3mm}",
-    ".to{padding:1.5mm 0;border-bottom:.6mm solid #000;flex:0 1 auto;min-height:0;overflow:hidden}",
-    ".cap{font-size:8.5pt;font-weight:700}",
-    ".nm{font-size:15pt;font-weight:800;line-height:1.2;overflow:hidden;max-height:2.4em}",
-    ".ph{font:800 15pt/1.2 'Courier New',monospace;direction:ltr;text-align:right}",
-    ".em{font-size:12.5pt;font-weight:800}",
-    ".ad{font-size:10.5pt;font-weight:600;line-height:1.3;overflow:hidden;max-height:3.9em}",
-    ".nt{font-size:9pt;line-height:1.3;overflow:hidden;max-height:1.3em;white-space:nowrap;text-overflow:ellipsis}",
-    ".gf{display:inline-block;border:.4mm solid #000;padding:0 2mm;font-size:9pt;font-weight:700;margin-inline-start:2mm;vertical-align:middle}",
-    ".it{padding:1mm 0 1.5mm;flex:1 1 0;min-height:0;overflow:hidden;font-size:9pt;line-height:1.25}",
-    ".it ul{margin:.5mm 0 0;padding:0 4mm 0 0}",
-    ".pay{border:1mm solid #000;text-align:center;padding:1.5mm;font-size:12pt;font-weight:800;line-height:1.3}",
-    ".pay .amt{font-size:18pt}",
+    ".hd,.hero,.typ,.bcw,.ft{flex:none}",
+    ".hd{display:flex;align-items:center;justify-content:space-between;gap:2mm;padding-bottom:1.4mm;border-bottom:.35mm solid #000}",
+    ".br{display:flex;align-items:center;gap:2mm}",
+    ".br img{height:10.5mm;width:auto;filter:grayscale(1) contrast(4)}",
+    ".bn{white-space:nowrap;font:800 9.5pt/1.15 system-ui,Arial,sans-serif;letter-spacing:.6px;direction:ltr;text-align:left}",
+    ".bn small{display:block;font-weight:500;font-size:7pt;letter-spacing:.2px}",
+    ".mt{text-align:left;direction:ltr;font-size:7.5pt;line-height:1.3}",
+    ".mt b{display:inline-block;background:#000;color:#fff;border-radius:1mm;padding:.3mm 1.6mm;font-size:8.5pt;margin-bottom:.4mm}",
+    ".hero{display:table;table-layout:fixed;width:100%;height:25mm;border-collapse:separate;border-spacing:0}",".hero>.gp{display:table-cell;width:2mm}",
+    ".zn{display:table-cell;width:37mm;vertical-align:middle;border:.8mm solid #000;border-radius:2.2mm;text-align:center;padding:1mm}",
+    ".zn .cd{font:900 25pt/1 'Arial Black',Arial,sans-serif;letter-spacing:1.5px;direction:ltr}",
+    ".zn .zr{font-size:11pt;font-weight:800;margin-top:1mm;line-height:1.1}",
+    ".zn .ze{font-size:7pt;direction:ltr;letter-spacing:.5px;text-transform:uppercase}",
+    ".zn .cap,.pay .cap{font-size:6.5pt;font-weight:700;letter-spacing:.6px;direction:ltr;opacity:.9}",
+    ".pay{display:table-cell;vertical-align:middle;overflow:hidden;border-radius:2.2mm;text-align:center;padding:1mm 2mm}",
     ".pay.cod{background:#000;color:#fff}",
-    ".ft{text-align:center;font-size:8pt;padding-top:1mm;direction:ltr}",
+    ".pay.cod .am{font:900 26pt/1 Arial,sans-serif;direction:ltr}",
+    ".pay.cod .am small{font-size:10pt;font-weight:800;margin-left:1.2mm}",
+    ".pay.cod .ar{font-size:10pt;font-weight:800;margin-top:.6mm}",
+    ".pay.ok,.pay.no{border:.8mm solid #000}",
+    ".pay.ok .ck{font:900 17pt/1.1 Arial,sans-serif;direction:ltr}",
+    ".pay .ar2{font-size:10.5pt;font-weight:800;margin-top:.4mm}",
+    ".pay .en{font-size:7pt;direction:ltr;margin-top:.3mm}",
+    ".typ{background:#000;color:#fff;border-radius:1.5mm;display:flex;justify-content:space-between;align-items:center;padding:1mm 3mm;font-size:12pt;font-weight:800}",
+    ".typ small{font-size:8pt;letter-spacing:1px;direction:ltr}",
+    ".to{display:flex;gap:2.5mm;flex:0 1 auto;min-height:0;overflow:hidden;border:.35mm solid #000;border-radius:2mm;padding:1.6mm 2.2mm}",
+    ".tw{flex:1;min-width:0}",
+    ".tl{font-size:7pt;font-weight:700;letter-spacing:.5px;display:flex;align-items:center;gap:1.5mm}",
+    ".gf{border:.35mm solid #000;border-radius:5mm;padding:0 1.8mm;font-size:7.5pt}",
+    ".nm{font-size:15.5pt;font-weight:900;line-height:1.15;overflow:hidden;max-height:2.3em;margin-top:.4mm}",
+    ".ph{display:flex;align-items:center;gap:1.2mm;font:800 14pt/1.25 'Courier New',monospace;direction:ltr;justify-content:flex-end}",
+    ".ad{font-size:10pt;font-weight:600;line-height:1.3;overflow:hidden;max-height:3.9em}",
+    ".nt{margin-top:.8mm;border-top:.3mm dashed #000;padding-top:.6mm;font-size:8.5pt;line-height:1.3;overflow:hidden;max-height:2.6em}",
+    ".qw{flex:none;width:23mm;text-align:center;font-size:6.3pt;line-height:1.2;font-weight:700}",
+    ".qr{width:23mm;height:23mm;display:block}",
+    ".it{flex:1 1 0;min-height:0;overflow:hidden;font-size:10pt;line-height:1.3}",
+    ".ih{display:table;width:100%;table-layout:fixed;font-size:8.5pt;font-weight:800;border-bottom:.3mm solid #000;padding-bottom:.6mm}",".ih>span{display:table-cell;vertical-align:middle}",
+    ".ih>.fr{text-align:left;font-size:7.5pt;font-weight:800;white-space:nowrap}",".fr .ic{vertical-align:middle;margin-left:1mm}",
+    ".ic{width:4.2mm;height:4.2mm;flex:none}.ic.s{width:3.6mm;height:3.6mm}",
+    ".it ul{list-style:none;margin:.8mm 0 0;padding:0}",
+    ".it li{display:flex;align-items:flex-start;gap:1.6mm;padding:.35mm 0}",
+    ".it li i{flex:none;width:3.2mm;height:3.2mm;border:.35mm solid #000;border-radius:.6mm;margin-top:.6mm}",
+    ".it li span{flex:1}",
+    ".it li b{flex:none;font-size:9.5pt}",
+    ".bcw{border-top:.6mm solid #000;padding-top:1.4mm;text-align:center}",
+    ".bc{display:block;width:92mm;height:14mm;margin:0 auto}",
+    ".on{display:flex;justify-content:space-between;align-items:baseline;direction:ltr;margin-top:.8mm}",
+    ".on b{font:900 14pt/1 'Courier New',monospace;letter-spacing:1.2px}",
+    ".on span{font-size:7.5pt}",
+    ".ft{display:flex;justify-content:space-between;align-items:center;font-size:7pt;direction:ltr;border-top:.3mm solid #000;padding-top:1mm}",
+    ".ft .rtl{direction:rtl}",
     "@media screen{body{background:#cfd3da;padding:10px}.lbl{margin:0 auto 12px;box-shadow:0 2px 10px rgba(0,0,0,.25)}",
     ".bar{max-width:4in;margin:0 auto 10px;direction:rtl;font-size:13px;line-height:1.5}",
     ".bar button{font:inherit;font-weight:700;padding:8px 18px;border:0;border-radius:8px;background:#14213d;color:#fff;cursor:pointer}}",
@@ -82,38 +139,48 @@
   var OT = { exchange: { ar: "فاتورة استبدال", en: "EXCHANGE", s: "استبدال", se: "Exchange" }, "return": { ar: "فاتورة استرجاع", en: "RETURN", s: "استرجاع", se: "Return" } };
   window.slvOT = function (t) { return OT[t] || null; };
 
-  function one(o) {
+  function one(o, i, n) {
     var items = o.items || [];
     var count = items.reduce(function (a, it) { return a + (Number(it.q) || 0); }, 0);
-    var shown = items.slice(0, 4).map(function (it) { return "<li>" + esc(it.n) + " &times; " + esc(it.q) + "</li>"; }).join("");
-    if (items.length > 4) shown += "<li>+ " + (items.length - 4) + " أخرى</li>";
+    var max = 6, shown = items.slice(0, items.length > max ? max - 1 : max).map(function (it) {
+      return "<li><i></i><span>" + esc(it.n) + "</span><b>&times;" + esc(it.q) + "</b></li>";
+    }).join("");
+    if (items.length > max) shown += "<li><i></i><span>+ " + (items.length - max + 1) + " أصناف أخرى (في الفاتورة)</span></li>";
     var cod = o.type !== "return" && Number(o.total) > 0 && o.pm === "cod" && o.ps !== "paid" && o.ps !== "refunded";
     var pay = cod
-      ? '<div class="pay cod">المبلغ المطلوب عند الاستلام<div class="amt">' + esc(money(o.total)) + ' درهم</div><div style="font-size:9pt;direction:ltr">COD: AED ' + esc(money(o.total)) + "</div></div>"
+      ? '<div class="pay cod"><div class="cap">CASH ON DELIVERY</div><div class="am">' + esc(money(o.total)) + "<small>AED</small></div><div class=\"ar\">حصّل " + esc(money(o.total)) + " درهم من العميل</div></div>"
       : o.ps === "paid"
-        ? '<div class="pay">مدفوع &middot; لا يوجد مبلغ للتحصيل<div style="font-size:9pt;direction:ltr">PAID &middot; Do not collect</div></div>'
-        : '<div class="pay">لا يوجد مبلغ للتحصيل<div style="font-size:9pt;direction:ltr">Do not collect</div></div>';
-    var logo = location.origin + "/assets/logo-dark.png";
+        ? '<div class="pay ok"><div class="ck">&#10003; PAID</div><div class="ar2">مدفوع مسبقاً</div><div class="en">لا تحصّل أي مبلغ · Do not collect</div></div>'
+        : '<div class="pay no"><div class="ar2">لا يوجد مبلغ للتحصيل</div><div class="en">Nothing to collect</div></div>';
+    var z = zone(o.emirate);
+    var zn = '<div class="zn"><div class="cap">DELIVERY ZONE</div>' + (z ? '<div class="cd">' + z[0] + "</div>" : "") +
+      '<div class="zr">' + esc(o.emirate || "—") + "</div>" + (z ? '<div class="ze">' + z[1] + "</div>" : "") + "</div>";
     var ty = OT[o.type];
+    var wa = waNum(o.phone);
+    var qr = wa ? qrSvg("https://wa.me/" + wa + "?text=" + encodeURIComponent("مرحباً، معك مندوب التوصيل لطلبك من سيلفرين " + (o.no || ""))) : "";
+    var logo = location.origin + "/assets/logo-dark.png";
     return '<div class="lbl">' +
-      '<div class="hd"><img class="lg" src="' + esc(logo) + '" alt="Silverin"><div class="snd"><b>SILVERIN PERFUMES</b><br>سيلفرين للعطور<br>+971 50 876 0798<br>silverinperfumes.com</div></div>' +
-      (ty ? '<div class="typ">' + ty.ar + "<small>" + ty.en + "</small></div>" : "") +
-      '<div class="ord">' + barcode(o.no) + '<div class="on">' + esc(o.no) + '<span class="dt">' + esc(dateStr(o.at)) + "</span></div></div>" +
-      '<div class="to"><div class="cap">المستلم / Ship to' + (o.gift ? '<span class="gf">هدية</span>' : "") + "</div>" +
-      '<div class="nm">' + esc(o.name) + '</div><div class="ph"><bdi dir="ltr">' + esc(o.phone) + "</bdi></div>" +
-      '<div class="em">' + esc(o.emirate) + '</div><div class="ad">' + esc(o.address) + "</div>" +
+      '<div class="hd"><div class="br"><img class="lg" src="' + esc(logo) + '" alt="Silverin"><div class="bn">SILVERIN PERFUMES<small>silverinperfumes.com</small></div></div>' +
+      '<div class="mt">' + (n > 1 ? "<b>" + (i + 1) + " / " + n + "</b><br>" : "") + esc(dateStr(o.at)) + "</div></div>" +
+      '<div class="hero">' + zn + '<div class="gp"></div>' + pay + "</div>" +
+      (ty ? '<div class="typ"><span>' + ty.ar + "</span><small>" + ty.en + "</small></div>" : "") +
+      '<div class="to"><div class="tw"><div class="tl">المستلم · SHIP TO' + (o.gift ? '<span class="gf">هدية · GIFT</span>' : "") + "</div>" +
+      '<div class="nm">' + esc(o.name) + '</div><div class="ph"><bdi dir="ltr">' + esc(o.phone) + "</bdi>" + PH + "</div>" +
+      '<div class="ad">' + esc(o.address) + "</div>" +
       (o.note ? '<div class="nt"><b>ملاحظة:</b> ' + esc(o.note) + "</div>" : "") + "</div>" +
-      '<div class="it"><div class="cap">المحتويات: ' + count + " قطعة</div><ul>" + shown + "</ul></div>" +
-      pay +
-      '<div class="ft">Thank you &middot; شكراً لاختيارك سيلفرين</div>' +
+      (qr ? '<div class="qw">' + qr + "امسح للتواصل<br>واتساب العميل</div>" : "") + "</div>" +
+      '<div class="it"><div class="ih"><span>المحتويات · ' + count + " قطعة</span><span class=\"fr\">" + GLASS + "زجاج · قابل للكسر</span></div><ul>" + shown + "</ul></div>" +
+      '<div class="bcw">' + barcode(o.no) + '<div class="on"><span>ORDER</span><b>' + esc(o.no) + "</b><span>" + esc(PMN[o.pm] || "") + "</span></div></div>" +
+      '<div class="ft"><span>FROM: Silverin Perfumes · +971 50 876 0798</span><span class="rtl">شكراً لاختيارك سيلفرين</span></div>' +
       "</div>";
   }
+  var PMN = { cod: "COD", link: "PAY LINK", bank: "BANK" };
 
   function build(list) {
     var title = list.length === 1 ? list[0].no : list.length + " بوليصة";
     return '<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><title>' + esc(title) + "</title><style>" + CSS + "</style></head><body>" +
       '<div class="bar"><button id="pb" type="button">طباعة' + (list.length > 1 ? " (" + list.length + ")" : "") + '</button> &nbsp; اختر طابعة Phomemo، المقاس 4×6 إنش، الهوامش: بدون، الحجم 100%.</div>' +
-      list.map(one).join("") + "</body></html>";
+      list.map(function (o, i) { return one(o, i, list.length); }).join("") + "</body></html>";
   }
 
   // بنود الطلب للعرض: الفاتورة اليدوية تُعرض من بنود فاتورتها (نفس اللي مكتوب في الفاتورة، حتى البنود المكتوبة باليد
