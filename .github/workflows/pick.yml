@@ -1,0 +1,73 @@
+# تقرير التجهيز + البوالص PDF لطلبات التجهيز الحالية (قراءة فقط، ما يغير أي بيانات)
+# - يبني الملفات بنفس كود اللوحة داخل الجهاز المؤقت، ويشفرها بمفتاح المساعد العام (reply_key) قبل ما يرفعها لفرع inbox.
+# - المستودع عام: السجل فيه أرقام الطلبات والأعداد بس، بدون اسم العميل ولا رقمه ولا عنوانه.
+name: pick
+on:
+  workflow_dispatch:
+    inputs:
+      reply_key:
+        description: "المفتاح العام للمساعد (base64 PEM)"
+        required: true
+      statuses:
+        description: "الحالات المطلوبة"
+        required: false
+        default: "confirmed,preparing"
+concurrency: { group: pick, cancel-in-progress: false }
+permissions: { contents: write }
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      PGHOST: aws-0-ap-south-1.pooler.supabase.com
+      PGPORT: "5432"
+      PGDATABASE: postgres
+      PGUSER: postgres.scitpkarcrhhpzkgfgdv
+      PGSSLMODE: require
+      PGPASSWORD: ${{ secrets.SUPABASE_DB_PASSWORD }}
+      REPLY_KEY: ${{ inputs.reply_key }}
+      STATUSES: ${{ inputs.statuses }}
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: الأدوات
+        run: |
+          sudo apt-get -qq update >/dev/null && sudo apt-get -qq install -y postgresql-client poppler-utils fonts-noto-core fonts-noto-ui-core >/dev/null
+          pip -q install weasyprint >/dev/null
+      - name: سحب الطلبات (داخل الجهاز فقط)
+        run: |
+          [[ "$STATUSES" =~ ^[a-z,]{3,80}$ ]] || { echo "::error::statuses غير صحيح"; exit 1; }
+          umask 077
+          psql -v ON_ERROR_STOP=1 -qtA -v st="$STATUSES" > "$RUNNER_TEMP/d.json" <<'SQL'
+          select json_build_object(
+            'orders', coalesce((select json_agg(x order by x.created_at) from (
+              select o.id, o.order_no, o.status, o.kind, o.order_type, o.is_test, o.created_at, o.customer_name, o.phone, o.emirate, o.address,
+                     o.customer_note, o.gift, o.payment_method, o.payment_status, o.paid, o.total, o.items, o.items_in, o.pricing
+              from orders o where o.status = any(string_to_array(:'st', ',')) and not coalesce(o.is_test, false)) x), '[]'),
+            'pending', coalesce((select json_agg(o.order_no order by o.created_at) from orders o where o.status in ('pending','new') and not coalesce(o.is_test, false)), '[]'),
+            'products', (select json_agg(json_build_object('id', id, 'name_ar', name_ar)) from products),
+            'bundles', (select json_agg(json_build_object('id', id, 'name_ar', name_ar)) from bundles),
+            'options', (select json_agg(json_build_object('product_id', product_id, 'key', key, 'name_ar', name_ar)) from product_options),
+            'bundle_items', (select json_agg(json_build_object('bundle_id', bundle_id, 'product_id', product_id, 'opt', opt, 'qty', qty)) from bundle_items));
+          SQL
+      - name: بناء التقرير والبوالص
+        run: node _tools/pick_export.js "$RUNNER_TEMP/d.json" "$RUNNER_TEMP/out" "$GITHUB_WORKSPACE"
+      - name: طباعة PDF
+        run: python3 _tools/pick_render.py "$RUNNER_TEMP/out"
+      - name: تشفير ورفع
+        run: |
+          set -e; umask 077; cd "$RUNNER_TEMP/out"
+          printf '%s' "$REPLY_KEY" | base64 -d > reply.pem
+          openssl pkey -pubin -in reply.pem -noout
+          tar czf pdfs.tgz pick.pdf labels.pdf
+          K=$(openssl rand -hex 32); IV=$(openssl rand -hex 16)
+          mkdir g && cd g && git init -q && git config user.name silverin-bot && git config user.email bot@silverinperfumes.com
+          u="https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}"
+          git fetch -q --depth=1 "$u" inbox && git checkout -q -b inbox FETCH_HEAD
+          { printf '%s:%s' "$K" "$IV" | openssl pkeyutl -encrypt -pubin -inkey ../reply.pem -pkeyopt rsa_padding_mode:oaep -pkeyopt rsa_oaep_md:sha256 | base64 -w0; echo
+            openssl enc -aes-256-cbc -K "$K" -iv "$IV" -in ../pdfs.tgz | base64 -w0; echo; } > "inbox/${GITHUB_RUN_ID}.out"
+          git add inbox && git commit -qm "pick ${GITHUB_RUN_ID}" && git push -q "$u" HEAD:inbox
+          echo "::notice::uploaded encrypted"
+      - name: تنظيف
+        if: always()
+        run: rm -rf "$RUNNER_TEMP/d.json" "$RUNNER_TEMP/out"
