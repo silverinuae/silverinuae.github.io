@@ -1,0 +1,54 @@
+# فحص البوالص وتقرير المنتجات على الطلبات الحقيقية (قراءة فقط، ما يغير أي بيانات)
+# - يسحب الطلبات من القاعدة لملف داخل الجهاز المؤقت، يبني البوليصة بنفس كود اللوحة (admin/label.js)،
+#   ويقارن المحتويات والمبلغ والمنطقة والباركود و QR وتقرير المنتجات مع بيانات الطلب.
+# - المستودع عام: السجلات فيها رقم الطلب والملاحظات فقط، بدون اسم العميل ولا رقمه ولا عنوانه، والملفات ما تنرفع.
+name: audit
+on:
+  workflow_dispatch:
+    inputs:
+      days:
+        description: "عدد الأيام (آخر الطلبات)"
+        required: false
+        default: "30"
+concurrency: { group: audit, cancel-in-progress: false }
+permissions: { contents: read }
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    env:
+      PGHOST: aws-0-ap-south-1.pooler.supabase.com
+      PGPORT: "5432"
+      PGDATABASE: postgres
+      PGUSER: postgres.scitpkarcrhhpzkgfgdv
+      PGSSLMODE: require
+      PGPASSWORD: ${{ secrets.SUPABASE_DB_PASSWORD }}
+      DAYS: ${{ inputs.days }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: الأدوات
+        run: |
+          sudo apt-get -qq update >/dev/null && sudo apt-get -qq install -y postgresql-client zbar-tools poppler-utils fonts-noto-core fonts-noto-ui-core >/dev/null
+          pip -q install weasyprint==62.3 >/dev/null
+      - name: سحب الطلبات (داخل الجهاز فقط)
+        run: |
+          [[ "$DAYS" =~ ^[0-9]{1,3}$ ]] || DAYS=30
+          psql -v ON_ERROR_STOP=1 -qtA -v d="$DAYS" > "$RUNNER_TEMP/d.json" <<'SQL'
+          select json_build_object(
+            'orders', coalesce((select json_agg(x order by x.created_at) from (
+              select o.id, o.order_no, o.status, o.kind, o.order_type, o.is_test, o.created_at, o.customer_name, o.phone, o.emirate, o.address,
+                     o.customer_note, o.gift, o.payment_method, o.payment_status, o.paid, o.total, o.items, o.items_in, o.pricing,
+                     (select json_agg(json_build_object('sku', s.sku, 'qty', s.qty)) from order_skus(o.items) s) as skus
+              from orders o where o.created_at > now() - make_interval(days => :'d'::int)) x), '[]'),
+            'products', (select json_agg(json_build_object('id', id, 'name_ar', name_ar)) from products),
+            'bundles', (select json_agg(json_build_object('id', id, 'name_ar', name_ar)) from bundles),
+            'options', (select json_agg(json_build_object('product_id', product_id, 'key', key, 'name_ar', name_ar)) from product_options),
+            'bundle_items', (select json_agg(json_build_object('bundle_id', bundle_id, 'product_id', product_id, 'opt', opt, 'qty', qty)) from bundle_items));
+          SQL
+          echo "::notice::orders file $(wc -c < "$RUNNER_TEMP/d.json") bytes"
+      - name: فحص البيانات
+        run: node _tools/label_audit.js "$RUNNER_TEMP/d.json" "$RUNNER_TEMP/out" "$GITHUB_WORKSPACE"
+      - name: طباعة وفحص الباركود
+        run: python3 _tools/label_render.py "$RUNNER_TEMP/out"
+      - name: تنظيف
+        if: always()
+        run: rm -rf "$RUNNER_TEMP/d.json" "$RUNNER_TEMP/out"
