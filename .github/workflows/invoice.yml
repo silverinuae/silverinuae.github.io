@@ -1,0 +1,81 @@
+# إنشاء فاتورة يدوية من المساعد (Claude) بدون ما تظهر بيانات العميل في أي سجل
+# - المستودع عام، فبيانات العميل ما تنحط في مدخلات التشغيل أبداً.
+# - التشغيل يسوي مفتاح مؤقت داخل الجهاز ويطبع الجزء العام منه بس. المساعد يشفر بيانات الفاتورة بهالمفتاح
+#   ويرفعها كملف مشفر في فرع inbox، والتشغيل يفكها داخل الجهاز. المفتاح الخاص ينمسح مع الجهاز.
+# - الفاتورة تنحفظ بنفس دالة اللوحة save_manual_invoice (نفس المخزون والترقيم وسجل التدقيق) باسم «Claude (مساعد)»
+#   مع صلاحية «إنشاء الفواتير اليدوية» (وافق عليها أيمن 12-12-2026).
+# - رابط فاتورة العميل يطلع مشفّر بمفتاح المساعد (reply_key)، والسجل فيه رقم الطلب والإجمالي بس.
+name: invoice
+on:
+  workflow_dispatch:
+    inputs:
+      reply_key:
+        description: "المفتاح العام للمساعد (base64 PEM) لتشفير رابط الفاتورة"
+        required: true
+concurrency: { group: invoice, cancel-in-progress: false }
+permissions: { contents: read }
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      PGHOST: aws-0-ap-south-1.pooler.supabase.com
+      PGPORT: "5432"
+      PGDATABASE: postgres
+      PGUSER: postgres.scitpkarcrhhpzkgfgdv
+      PGSSLMODE: require
+      PGPASSWORD: ${{ secrets.SUPABASE_DB_PASSWORD }}
+      REPLY_KEY: ${{ inputs.reply_key }}
+      CLAUDE_STAFF_ID: 7c1a0d2e-5b3f-4e8a-9c6d-c1a0de000001
+    steps:
+      - name: مفتاح مؤقت
+        run: |
+          umask 077; mkdir -p "$RUNNER_TEMP/k"
+          printf '%s' "$REPLY_KEY" | base64 -d > "$RUNNER_TEMP/k/reply.pem"
+          openssl pkey -pubin -in "$RUNNER_TEMP/k/reply.pem" -noout || { echo "::error::reply_key غير صحيح"; exit 1; }
+          openssl genpkey -algorithm RSA -pkeyopt rsa_keygen_bits:3072 -out "$RUNNER_TEMP/k/p.pem" 2>/dev/null
+          echo "::notice::RUNNER_KEY $(openssl pkey -in "$RUNNER_TEMP/k/p.pem" -pubout | base64 -w0)"
+      - name: انتظار الملف المشفر
+        run: |
+          cd "$RUNNER_TEMP/k" && git init -q g && cd g
+          f="inbox/${GITHUB_RUN_ID}.enc"
+          for i in $(seq 1 80); do
+            if git fetch -q --depth=1 "https://github.com/${GITHUB_REPOSITORY}" inbox 2>/dev/null && git show "FETCH_HEAD:$f" > ../in.enc 2>/dev/null; then echo "::notice::got file"; exit 0; fi
+            sleep 6
+          done
+          echo "::error::ما وصل الملف"; exit 1
+      - name: فك التشفير والحفظ
+        run: |
+          set -o pipefail
+          cd "$RUNNER_TEMP/k"
+          kv=$(head -1 in.enc | base64 -d | openssl pkeyutl -decrypt -inkey p.pem -pkeyopt rsa_padding_mode:oaep -pkeyopt rsa_oaep_md:sha256) || { echo "::error::فك التشفير فشل"; exit 1; }
+          sed -n 2p in.enc | base64 -d | openssl enc -d -aes-256-cbc -K "${kv%%:*}" -iv "${kv##*:}" > p.json || { echo "::error::فك التشفير فشل"; exit 1; }
+          # إخفاء بيانات العميل من أي سطر يطلع بالغلط
+          jq -r '[.name, .phone, .address, .note, .pay_ref, (.phone // "" | gsub("[^0-9]"; "")), (.phone // "" | gsub("[^0-9]"; "") | sub("^0"; "971"))] | .[] | select(. != null and . != "")' p.json |
+            while IFS= read -r v; do echo "::add-mask::$v"; for w in $v; do [ ${#w} -ge 3 ] && echo "::add-mask::$w"; done; done
+          jq -e 'type == "object" and (.lines | type == "array" and length > 0) and (.id == null)' p.json >/dev/null || { echo "::error::بيانات الفاتورة ناقصة"; exit 1; }
+          if ! out=$(psql -v ON_ERROR_STOP=1 -qtA -v sid="$CLAUDE_STAFF_ID" -v p="$(cat p.json)" <<'SQL' 2>&1
+          begin;
+          insert into staff(id, name, email, role_id, active, extra_perms) values (:'sid', 'Claude (مساعد)', null, 'fulfillment', true, '{invoices.create}')
+          on conflict (id) do update set extra_perms = array(select distinct unnest(staff.extra_perms || '{invoices.create}'::text[]));
+          select set_config('request.jwt.claims', json_build_object('sub', :'sid', 'role', 'authenticated', 'aal', 'aal2')::text, true);
+          select set_config('request.jwt.claim.sub', :'sid', true);
+          select 'R=' || save_manual_invoice(:'p'::jsonb)::text;
+          commit;
+          SQL
+          ); then
+            echo "$out" | grep -oE 'forbidden[^ ]*|name_required|bad_phone|bad_line|lines_required|bad_status|bad_payment|month_closed|out_of_stock[^ ]*|ERROR: +[a-z_]+' | head -3 | sed -E 's/^/::error::/'
+            exit 1
+          fi
+          r=$(echo "$out" | sed -n 's/^R=//p')
+          tok=$(echo "$r" | jq -r .token); echo "::add-mask::$tok"
+          echo "::notice::order=$(echo "$r" | jq -r .order_no) invoice=$(echo "$r" | jq -r .invoice_no) total=$(echo "$r" | jq -r .total)"
+          link="https://silverinperfumes.com/i/?t=$tok"
+          echo "::notice::LINK_ENC $(printf '%s' "$link" | openssl pkeyutl -encrypt -pubin -inkey reply.pem -pkeyopt rsa_padding_mode:oaep -pkeyopt rsa_oaep_md:sha256 | base64 -w0)"
+          psql -qtA -v no="$(echo "$r" | jq -r .order_no)" <<'SQL' | while IFS= read -r l; do echo "::notice::$l"; done
+          select format('check status=%s pay=%s/%s kind=%s stock_out=%s items=%s', status, payment_method, payment_status, kind, stock_out,
+                 (select string_agg((x->>'id') || ' x' || (x->>'qty'), ', ') from jsonb_array_elements(items) x)) from orders where order_no = :'no';
+          SQL
+      - name: تنظيف
+        if: always()
+        run: rm -rf "$RUNNER_TEMP/k"
