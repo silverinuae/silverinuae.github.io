@@ -1,6 +1,6 @@
 # إنشاء فاتورة يدوية من المساعد (Claude) بدون ما تظهر بيانات العميل في أي سجل
 # - المستودع عام، فبيانات العميل ما تنحط في مدخلات التشغيل أبداً.
-# - التشغيل يسوي مفتاح مؤقت داخل الجهاز ويطبع الجزء العام منه بس. المساعد يشفر بيانات الفاتورة بهالمفتاح
+# - التشغيل يسوي مفتاح مؤقت داخل الجهاز ويحط الجزء العام منه بس في فرع inbox. المساعد يشفر بيانات الفاتورة بهالمفتاح
 #   ويرفعها كملف مشفر في فرع inbox، والتشغيل يفكها داخل الجهاز. المفتاح الخاص ينمسح مع الجهاز.
 # - الفاتورة تنحفظ بنفس دالة اللوحة save_manual_invoice (نفس المخزون والترقيم وسجل التدقيق) باسم «Claude (مساعد)»
 #   مع صلاحية «إنشاء الفواتير اليدوية» (وافق عليها أيمن 12-12-2026).
@@ -13,7 +13,7 @@ on:
         description: "المفتاح العام للمساعد (base64 PEM) لتشفير رابط الفاتورة"
         required: true
 concurrency: { group: invoice, cancel-in-progress: false }
-permissions: { contents: read }
+permissions: { contents: write }   # يكتب المفتاح العام المؤقت في فرع inbox بس
 jobs:
   run:
     runs-on: ubuntu-latest
@@ -27,6 +27,7 @@ jobs:
       PGPASSWORD: ${{ secrets.SUPABASE_DB_PASSWORD }}
       REPLY_KEY: ${{ inputs.reply_key }}
       CLAUDE_STAFF_ID: 7c1a0d2e-5b3f-4e8a-9c6d-c1a0de000001
+      GH_TOKEN: ${{ github.token }}
     steps:
       - name: مفتاح مؤقت
         run: |
@@ -34,10 +35,16 @@ jobs:
           printf '%s' "$REPLY_KEY" | base64 -d > "$RUNNER_TEMP/k/reply.pem"
           openssl pkey -pubin -in "$RUNNER_TEMP/k/reply.pem" -noout || { echo "::error::reply_key غير صحيح"; exit 1; }
           openssl genpkey -algorithm RSA -pkeyopt rsa_keygen_bits:3072 -out "$RUNNER_TEMP/k/p.pem" 2>/dev/null
-          echo "::notice::RUNNER_KEY $(openssl pkey -in "$RUNNER_TEMP/k/p.pem" -pubout | base64 -w0)"
+          cd "$RUNNER_TEMP/k" && git init -q g && cd g
+          git config user.name "silverin-bot"; git config user.email "bot@silverinperfumes.com"
+          u="https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}"
+          if git fetch -q --depth=1 "$u" inbox 2>/dev/null; then git checkout -q -b inbox FETCH_HEAD; else git checkout -q --orphan inbox; fi
+          mkdir -p inbox && openssl pkey -in ../p.pem -pubout > "inbox/${GITHUB_RUN_ID}.pub"
+          git add inbox && git commit -qm "runner key ${GITHUB_RUN_ID}" && git push -q "$u" HEAD:inbox
+          echo "::notice::runner key published"
       - name: انتظار الملف المشفر
         run: |
-          cd "$RUNNER_TEMP/k" && git init -q g && cd g
+          cd "$RUNNER_TEMP/k/g"
           f="inbox/${GITHUB_RUN_ID}.enc"
           for i in $(seq 1 80); do
             if git fetch -q --depth=1 "https://github.com/${GITHUB_REPOSITORY}" inbox 2>/dev/null && git show "FETCH_HEAD:$f" > ../in.enc 2>/dev/null; then echo "::notice::got file"; exit 0; fi
