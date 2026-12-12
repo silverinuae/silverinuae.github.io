@@ -377,7 +377,7 @@ jobs:
           select set_config('request.jwt.claims', json_build_object('sub', :'sid', 'role', 'authenticated', 'aal', 'aal2')::text, true);
           select set_config('request.jwt.claim.sub', :'sid', true);
           select set_config('x.id', :'rid', true), set_config('x.a', :'a', true);
-          select format('result=before bal=%s rec=%s', acc_ledger()->>'bal', acc_ledger()->>'rec');
+          select format('result=before bal=%s', (select coalesce(sum(case when status = 'delivered' and payment_method = 'cod' then total end), 0) - coalesce(sum(case when status in ('shipped','delivered') or (status = 'returned' and coalesce((acc_cfg()->>'ret_courier')::boolean, false)) then acc_courier_at(inv_date) end), 0) from orders where not is_test) - (select coalesce(sum(amount), 0) from acc_remits));
           do $$
           declare r acc_remits; a numeric := current_setting('x.a')::numeric;
           begin
@@ -388,7 +388,7 @@ jobs:
             perform log_audit('acc.remit', 'acc_remit', r.id::text, jsonb_build_object('amount', r.amount), jsonb_build_object('amount', a, 'by', 'store-tools', 'why', 'fix mistyped amount'));
           end $$;
           select format('result=remit #%s day=%s amount=%s', id, day, amount) from acc_remits where id = current_setting('x.id')::bigint;
-          select format('result=after bal=%s rec=%s', acc_ledger()->>'bal', acc_ledger()->>'rec');
+          select format('result=after bal=%s', (select coalesce(sum(case when status = 'delivered' and payment_method = 'cod' then total end), 0) - coalesce(sum(case when status in ('shipped','delivered') or (status = 'returned' and coalesce((acc_cfg()->>'ret_courier')::boolean, false)) then acc_courier_at(inv_date) end), 0) from orders where not is_test) - (select coalesce(sum(amount), 0) from acc_remits));
           \if :dry
           rollback;
           select 'result=dry_run (nothing saved)';
