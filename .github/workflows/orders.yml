@@ -7,15 +7,16 @@
 # - الحسابات: acc_view يعرض إعدادات الإعلانات وخانات الإعلانات اليومية والمصروفات لفترة (قراءة فقط)
 #   set_ads يوزع مبلغ إعلانات بالدولار بالتساوي على أيام فترة في نفس خانة صفحة المصروفات (acc_ads_days)
 #   ويرفض لو فيه يوم في الفترة متسجل له مبلغ أو شهره مقفل، وكل يوم ينكتب في سجل التدقيق باسم «Claude (مساعد)»
+#   set_ads_day يكتب مبلغ يوم واحد (day_from) بالدولار في خانة الإعلانات، مثل كتابته في اللوحة (يستبدل القديم، والقديم ينحفظ في سجل التدقيق)
 # - المستودع عام: السجلات ما فيها اسم العميل ولا رقمه ولا عنوانه أبداً
 name: orders
 on:
   workflow_dispatch:
     inputs:
       action:
-        description: "list = آخر الطلبات • show = طلب واحد • set_status = تغيير الحالة • set_payment = تغيير حالة الدفع • acc_view = الحسابات • set_ads = تسجيل الإعلانات"
+        description: "list = آخر الطلبات • show = طلب واحد • set_status = تغيير الحالة • set_payment = تغيير حالة الدفع • acc_view = الحسابات • set_ads = تسجيل الإعلانات • set_ads_day = إعلانات يوم واحد"
         type: choice
-        options: [list, show, set_status, set_payment, acc_view, set_ads]
+        options: [list, show, set_status, set_payment, acc_view, set_ads, set_ads_day]
         default: list
       order_no:
         description: "رقم الطلب (مثل SLV-261211-ABCD) — لـ show و set_status"
@@ -75,7 +76,10 @@ jobs:
         run: |
           test -n "$PGPASSWORD" || { echo "::error::السر SUPABASE_DB_PASSWORD مو موجود"; exit 1; }
           ORDER_NO=$(printf '%s' "$ORDER_NO" | tr -d '[:space:]' | tr '[:lower:]' '[:upper:]')
-          if [ "$ACTION" = "acc_view" ] || [ "$ACTION" = "set_ads" ]; then
+          if [ "$ACTION" = "set_ads_day" ]; then
+            [[ "$DAY_FROM" =~ ^20[0-9]{2}-[01][0-9]-[0-3][0-9]$ ]] || { echo "::error::اليوم لازم YYYY-MM-DD"; exit 1; }
+            [[ "$AMOUNT" =~ ^[0-9]{1,6}(\.[0-9]{1,2})?$ ]] || { echo "::error::المبلغ غير صحيح"; exit 1; }
+          elif [ "$ACTION" = "acc_view" ] || [ "$ACTION" = "set_ads" ]; then
             [[ "$DAY_FROM" =~ ^20[0-9]{2}-[01][0-9]-[0-3][0-9]$ ]] && [[ "$DAY_TO" =~ ^20[0-9]{2}-[01][0-9]-[0-3][0-9]$ ]] || { echo "::error::التواريخ لازم YYYY-MM-DD"; exit 1; }
             n=$(( ( $(date -ud "$DAY_TO" +%s) - $(date -ud "$DAY_FROM" +%s) ) / 86400 + 1 ))
             [ "$n" -ge 1 ] && [ "$n" -le 400 ] || { echo "::error::الفترة غير صحيحة"; exit 1; }
@@ -234,4 +238,38 @@ jobs:
           psql -qtA -v d1="$DAY_FROM" -v d2="$DAY_TO" <<'SQL' | while IFS= read -r l; do echo "::notice::$l"; done
           select format('ads_day %s usd=%s', day, usd) from acc_ads_days where day between :'d1'::date and :'d2'::date order by day;
           SQL
+
+      - name: إعلانات يوم واحد بالدولار
+        if: inputs.action == 'set_ads_day'
+        run: |
+          set -o pipefail
+          if ! out=$(psql -v ON_ERROR_STOP=1 -qtA -v d="$DAY_FROM" -v amt="$AMOUNT" -v sid="$CLAUDE_STAFF_ID" <<'SQL' 2>&1
+          begin;
+          insert into staff(id, name, email, role_id, active) values (:'sid', 'Claude (مساعد)', null, 'fulfillment', true)
+          on conflict (id) do nothing;
+          select set_config('request.jwt.claims', json_build_object('sub', :'sid', 'role', 'authenticated', 'aal', 'aal2')::text, true);
+          select set_config('request.jwt.claim.sub', :'sid', true);
+          select set_config('x.d', :'d', true), set_config('x.amt', :'amt', true);
+          do $$
+          declare d date := current_setting('x.d')::date; amt numeric := current_setting('x.amt')::numeric; old numeric;
+          begin
+            if month_closed(d) then raise exception 'month_closed'; end if;
+            if d > dubai_today() then raise exception 'future_day'; end if;
+            select usd into old from acc_ads_days where day = d;
+            insert into acc_ads_days(day, usd) values (d, amt) on conflict (day) do update set usd = excluded.usd;
+            perform log_audit('acc.ads', 'ads', d::text, case when old is null then null else jsonb_build_object('usd', old) end, jsonb_build_object('usd', amt));
+          end $$;
+          select format('result=%s usd=%s', day, usd) from acc_ads_days where day = :'d'::date;
+          commit;
+          SQL
+          ); then
+            echo "$out" | grep -E 'ERROR|month_closed|future_day' | head -3 | sed -E 's/^/::error::/'
+            exit 1
+          fi
+          echo "$out" | grep 'result=' | while IFS= read -r l; do echo "::notice::$l"; done
+          m=$(psql -qtA -v d="$DAY_FROM" <<'SQL'
+          select coalesce(sum(usd),0) || ' days=' || count(*) from acc_ads_days where date_trunc('month', day) = date_trunc('month', :'d'::date);
+          SQL
+          )
+          echo "::notice::month_usd=$m"
 
