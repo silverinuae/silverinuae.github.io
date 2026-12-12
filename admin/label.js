@@ -118,6 +118,7 @@
     ".ih>.fr{text-align:left;font-size:7.5pt;font-weight:800;white-space:nowrap}",".fr .ic{vertical-align:middle;margin-left:1mm}",
     ".ic{width:4.2mm;height:4.2mm;flex:none}.ic.s{width:3.6mm;height:3.6mm}",
     ".it ul{list-style:none;margin:.8mm 0 0;padding:0}",
+    ".bk{margin-top:1.6mm;border:.45mm dashed #000;border-radius:1.6mm;padding:.8mm 1.6mm}",
     ".it li{display:flex;align-items:flex-start;gap:1.6mm;padding:.35mm 0}",
     ".it li i{flex:none;width:3.2mm;height:3.2mm;border:.35mm solid #000;border-radius:.6mm;margin-top:.6mm}",
     ".it li span{flex:1}",
@@ -140,7 +141,9 @@
   window.slvOT = function (t) { return OT[t] || null; };
 
   function one(o, i, n) {
-    var items = o.items || [];
+    var items = (o.items || []).filter(function (it) { return !it.ret; });
+    var back = (o.items || []).filter(function (it) { return it.ret; });
+    var bcount = back.reduce(function (a, it) { return a + (Number(it.q) || 0); }, 0);
     var count = items.reduce(function (a, it) { return a + (Number(it.q) || 0); }, 0);
     var max = 6, shown = items.slice(0, items.length > max ? max - 1 : max).map(function (it) {
       return "<li><i></i><span>" + esc(it.n) + "</span><b>&times;" + esc(it.q) + "</b></li>";
@@ -169,7 +172,7 @@
       '<div class="ad">' + esc(o.address) + "</div>" +
       (o.note ? '<div class="nt"><b>ملاحظة:</b> ' + esc(o.note) + "</div>" : "") + "</div>" +
       (qr ? '<div class="qw">' + qr + "امسح للتواصل<br>واتساب العميل</div>" : "") + "</div>" +
-      '<div class="it"><div class="ih"><span>المحتويات · ' + count + " قطعة</span><span class=\"fr\">" + GLASS + "زجاج · قابل للكسر</span></div><ul>" + shown + "</ul></div>" +
+      '<div class="it"><div class="ih"><span>المحتويات · ' + count + " قطعة</span><span class=\"fr\">" + GLASS + "زجاج · قابل للكسر</span></div><ul>" + shown + "</ul>" + (back.length ? '<div class="bk"><div class="ih"><span>&#8617; استلم من العميل · COLLECT</span><span class="fr">' + bcount + " قطعة</span></div><ul>" + back.slice(0, 3).map(function (it) { return "<li><i></i><span>" + esc(it.n) + "</span><b>&times;" + esc(it.q) + "</b></li>"; }).join("") + "</ul></div>" : "") + "</div>" +
       '<div class="bcw">' + barcode(o.no) + '<div class="on"><span>ORDER</span><b>' + esc(o.no) + "</b><span>" + esc(PMN[o.pm] || "") + "</span></div></div>" +
       '<div class="ft"><span>FROM: Silverin Perfumes · +971 50 876 0798</span><span class="rtl">شكراً لاختيارك سيلفرين</span></div>' +
       "</div>";
@@ -188,7 +191,7 @@
   window.slvLines = function (e, nameOf) {
     var inv = e && e.pricing && e.pricing.inv;
     if (e && e.kind && e.kind !== "web" && inv && inv.length) {
-      return inv.map(function (l) { return { n: l.d, q: l.q, linked: !!l.pid }; });
+      return inv.map(function (l) { return { n: l.d, q: l.q, linked: !!l.pid, ret: !!l.r }; });
     }
     return ((e && e.items) || []).map(function (f) { return { n: nameOf ? nameOf(f) : f.id, q: f.qty, linked: true }; });
   };
@@ -318,7 +321,7 @@
       if (o.kind && o.kind !== "web") {
         ((o.pricing && o.pricing.inv) || []).forEach(function (l) {
           var q = Number(l.q) || 0;
-          if (!l.pid && q > 0 && String(l.d || "").trim()) add("t:" + window.slvNorm(l.d), String(l.d).trim(), q);
+          if (!l.pid && !l.r && q > 0 && String(l.d || "").trim()) add("t:" + window.slvNorm(l.d), String(l.d).trim(), q);
         });
       }
     });

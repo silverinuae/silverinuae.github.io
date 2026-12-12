@@ -104,3 +104,5 @@ details{margin:8px 0}summary{cursor:pointer;color:var(--navy);font-size:14px}
 .otype-ctl{align-items:center;margin-top:8px}
 .lines .ld.unl{border-color:#c0392b;background:#fff4f4}
 .lines .lk{display:block;font-size:11px;color:#1e7d4f;margin-top:2px}
+.lines .lr{display:inline-block;margin-top:3px;font:inherit;font-size:11px;padding:1px 8px;border:1px solid #bbb;border-radius:10px;background:#fff;color:#444;cursor:pointer}
+.lines .lr.on{background:#fff4e5;border-color:#d68a00;color:#8a5a00;font-weight:700}

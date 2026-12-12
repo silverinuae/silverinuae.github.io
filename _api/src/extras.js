@@ -108,7 +108,7 @@ ${void_ ? `<div class="stamp">${esc(ST[inv.status][0])}</div>` : ""}
  </section>
 </div>
 <table><thead><tr><th>#</th><th>الوصف · Description</th><th>الكمية</th><th>السعر AED</th><th>الإجمالي</th></tr></thead><tbody>
-${lines.map((l, i) => `<tr><td>${i + 1}</td><td class="d">${esc(l.d)}</td><td>${esc(l.q)}</td><td>${money(l.u)}</td><td class="t">${money(l.t)}</td></tr>`).join("")}
+${lines.map((l, i) => `<tr><td>${i + 1}</td><td class="d">${l.r ? "<b>↩ مرتجع من العميل:</b> " : ""}${esc(l.d)}</td><td>${esc(l.q)}</td><td>${l.r ? "—" : money(l.u)}</td><td class="t">${l.r ? "—" : money(l.t)}</td></tr>`).join("")}
 </tbody></table>
 <div class="bot">
  <div><h3>طريقة الدفع · Payment</h3><div class="pms">${pms.map(([k, v]) => `<span class="pm${s.payment === k ? " on" : ""}">${s.payment === k ? "● " : "○ "}${v}</span>`).join("")}</div>
