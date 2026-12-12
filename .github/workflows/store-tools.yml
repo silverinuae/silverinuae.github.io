@@ -16,7 +16,7 @@ on:
       action:
         description: "stock_view • stock_low • stock_set • stock_threshold • price_view • price_set • code_add • code_disable • expense_add • expense_list"
         type: choice
-        options: [stock_view, stock_low, stock_set, stock_threshold, price_view, price_set, code_add, code_disable, expense_add, expense_list, courier_view]
+        options: [stock_view, stock_low, stock_set, stock_threshold, price_view, price_set, code_add, code_disable, expense_add, expense_list, courier_view, courier_fix_remit]
         default: stock_view
       sku:
         description: "الصنف (مثل oud-dahn أو spray:Blossom أو luban:kilo)"
@@ -123,6 +123,10 @@ jobs:
             [[ "$AMT" =~ ^[0-9]{1,6}(\.[0-9]{1,2})?$ ]] && [ "$(echo "$AMT > 0" | bc)" = 1 ] || { echo "::error::المبلغ غير صحيح"; exit 1; }
             [ "$(date -ud "$DAY" +%s)" -le "$(date -ud "$(TZ=Asia/Dubai date +%F)" +%s)" ] || { echo "::error::اليوم في المستقبل"; exit 1; }
             [ -n "$(printf '%s' "$CAT" | tr -d '[:space:]')" ] || { echo "::error::اختر التصنيف"; exit 1; }
+          fi
+          if [ "$ACTION" = "courier_fix_remit" ]; then
+            [[ "$ID" =~ ^[0-9]{1,9}$ ]] || { echo "::error::رقم القيد غير صحيح"; exit 1; }
+            [[ "$AMT" =~ ^[0-9]{1,7}(\.[0-9]{1,2})?$ ]] || { echo "::error::المبلغ غير صحيح"; exit 1; }
           fi
           if [ "$ACTION" = "stock_set" ] && [ -z "$(printf '%s' "$REASON" | tr -d '[:space:]')" ]; then echo "::error::اكتب سبب التعديل"; exit 1; fi
 
@@ -362,3 +366,38 @@ jobs:
           select 'audit ' || coalesce(string_agg(format('%s %s %s %s', to_char(created_at at time zone 'Asia/Dubai', 'MM-DD HH24:MI'), action, entity_id, left(coalesce(after::text, before::text, ''), 120)), '%0A' order by id desc), 'none')
           from (select * from audit_log where action like 'acc.remit%' or action = 'order.invoice' or action like 'invoice%' order by id desc limit 15) a;
           SQL
+
+      - name: تصحيح مبلغ قيد استلام من المندوب
+        if: inputs.action == 'courier_fix_remit'
+        run: |
+          set -o pipefail
+          if ! out=$(psql -v ON_ERROR_STOP=1 -qtA -v rid="$ID" -v a="$AMT" -v sid="$CLAUDE_STAFF_ID" -v dry="$DRY" <<'SQL' 2>&1
+          begin;
+          insert into staff(id, name, email, role_id, active) values (:'sid', 'Claude (مساعد)', null, 'fulfillment', true) on conflict (id) do nothing;
+          select set_config('request.jwt.claims', json_build_object('sub', :'sid', 'role', 'authenticated', 'aal', 'aal2')::text, true);
+          select set_config('request.jwt.claim.sub', :'sid', true);
+          select set_config('x.id', :'rid', true), set_config('x.a', :'a', true);
+          select format('result=before bal=%s rec=%s', acc_ledger()->>'bal', acc_ledger()->>'rec');
+          do $$
+          declare r acc_remits; a numeric := current_setting('x.a')::numeric;
+          begin
+            select * into r from acc_remits where id = current_setting('x.id')::bigint for update;
+            if not found then raise exception 'remit_not_found'; end if;
+            if month_closed(r.day) then raise exception 'month_closed'; end if;
+            update acc_remits set amount = a where id = r.id;
+            perform log_audit('acc.remit', 'acc_remit', r.id::text, jsonb_build_object('amount', r.amount), jsonb_build_object('amount', a, 'by', 'store-tools', 'why', 'fix mistyped amount'));
+          end $$;
+          select format('result=remit #%s day=%s amount=%s', id, day, amount) from acc_remits where id = current_setting('x.id')::bigint;
+          select format('result=after bal=%s rec=%s', acc_ledger()->>'bal', acc_ledger()->>'rec');
+          \if :dry
+          rollback;
+          select 'result=dry_run (nothing saved)';
+          \else
+          commit;
+          \endif
+          SQL
+          ); then
+            echo "$out" | grep -E 'ERROR' | head -3 | sed -E 's/^/::error::/'
+            exit 1
+          fi
+          echo "$out" | grep 'result=' | while IFS= read -r l; do echo "::notice::$l"; done
