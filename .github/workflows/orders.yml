@@ -7,6 +7,7 @@
 # - الحسابات: acc_view يعرض إعدادات الإعلانات وخانات الإعلانات اليومية والمصروفات لفترة (قراءة فقط)
 #   set_ads يوزع مبلغ إعلانات بالدولار بالتساوي على أيام فترة في نفس خانة صفحة المصروفات (acc_ads_days)
 #   ويرفض لو فيه يوم في الفترة متسجل له مبلغ أو شهره مقفل، وكل يوم ينكتب في سجل التدقيق باسم «Claude (مساعد)»
+#   set_ads_default يغير مبلغ الإعلانات الافتراضي لليوم الفاضي (إعداد «الإعلانات اليومية الافتراضية ($)» في الحسابات)، والقديم في سجل التدقيق
 #   set_ads_day يكتب مبلغ يوم واحد (day_from) بالدولار في خانة الإعلانات، مثل كتابته في اللوحة (يستبدل القديم، والقديم ينحفظ في سجل التدقيق)
 # - المستودع عام: السجلات ما فيها اسم العميل ولا رقمه ولا عنوانه أبداً
 name: orders
@@ -14,9 +15,9 @@ on:
   workflow_dispatch:
     inputs:
       action:
-        description: "list = آخر الطلبات • show = طلب واحد • set_status = تغيير الحالة • set_payment = تغيير حالة الدفع • acc_view = الحسابات • set_ads = تسجيل الإعلانات • set_ads_day = إعلانات يوم واحد"
+        description: "list = آخر الطلبات • show = طلب واحد • set_status = تغيير الحالة • set_payment = تغيير حالة الدفع • acc_view = الحسابات • set_ads = تسجيل الإعلانات • set_ads_day = إعلانات يوم واحد • set_ads_default = الإعلانات الافتراضية لليوم الفاضي"
         type: choice
-        options: [list, show, set_status, set_payment, acc_view, set_ads, set_ads_day]
+        options: [list, show, set_status, set_payment, acc_view, set_ads, set_ads_day, set_ads_default]
         default: list
       order_no:
         description: "رقم الطلب (مثل SLV-261211-ABCD) — لـ show و set_status"
@@ -76,7 +77,9 @@ jobs:
         run: |
           test -n "$PGPASSWORD" || { echo "::error::السر SUPABASE_DB_PASSWORD مو موجود"; exit 1; }
           ORDER_NO=$(printf '%s' "$ORDER_NO" | tr -d '[:space:]' | tr '[:lower:]' '[:upper:]')
-          if [ "$ACTION" = "set_ads_day" ]; then
+          if [ "$ACTION" = "set_ads_default" ]; then
+            [[ "$AMOUNT" =~ ^[0-9]{1,5}(\.[0-9]{1,2})?$ ]] || { echo "::error::المبلغ غير صحيح"; exit 1; }
+          elif [ "$ACTION" = "set_ads_day" ]; then
             [[ "$DAY_FROM" =~ ^20[0-9]{2}-[01][0-9]-[0-3][0-9]$ ]] || { echo "::error::اليوم لازم YYYY-MM-DD"; exit 1; }
             [[ "$AMOUNT" =~ ^[0-9]{1,6}(\.[0-9]{1,2})?$ ]] || { echo "::error::المبلغ غير صحيح"; exit 1; }
           elif [ "$ACTION" = "acc_view" ] || [ "$ACTION" = "set_ads" ]; then
@@ -272,4 +275,35 @@ jobs:
           SQL
           )
           echo "::notice::month_usd=$m"
+
+      - name: الإعلانات الافتراضية لليوم الفاضي
+        if: inputs.action == 'set_ads_default'
+        run: |
+          set -o pipefail
+          if ! out=$(psql -v ON_ERROR_STOP=1 -qtA -v amt="$AMOUNT" -v sid="$CLAUDE_STAFF_ID" <<'SQL' 2>&1
+          begin;
+          insert into staff(id, name, email, role_id, active) values (:'sid', 'Claude (مساعد)', null, 'fulfillment', true)
+          on conflict (id) do nothing;
+          select set_config('request.jwt.claims', json_build_object('sub', :'sid', 'role', 'authenticated', 'aal', 'aal2')::text, true);
+          select set_config('request.jwt.claim.sub', :'sid', true);
+          select log_audit('acc.settings', 'settings', 'acc', jsonb_build_object('ads_usd', value->'ads_usd'), jsonb_build_object('ads_usd', :'amt'::numeric)) from settings where key = 'acc';
+          update settings set value = jsonb_set(value, '{ads_usd}', to_jsonb(:'amt'::numeric)), updated_at = now() where key = 'acc';
+          select 'result=ads_usd=' || (value->>'ads_usd') || ' ads_start=' || coalesce(value->>'ads_start', '-') from settings where key = 'acc';
+          commit;
+          SQL
+          ); then
+            echo "$out" | grep -E 'ERROR' | head -3 | sed -E 's/^/::error::/'
+            exit 1
+          fi
+          echo "$out" | grep 'result=' | while IFS= read -r l; do echo "::notice::$l"; done
+          m=$(psql -qtA <<'SQL'
+          select string_agg(format('%s usd=%s (entered_days=%s)', to_char(m, 'YYYY-MM'), round(tot, 2), ent), ' | ' order by m) from (
+            select date_trunc('month', g)::date m, count(a.day) ent,
+                   sum(coalesce(a.usd, case when exists (select 1 from ad_spend s where s.day = g::date) then (select sum(amount) from ad_spend s where s.day = g::date) / coalesce((acc_cfg()->>'usd')::numeric, 3.6725)
+                                            else (acc_cfg()->>'ads_usd')::numeric end)) tot
+            from generate_series(coalesce((acc_cfg()->>'ads_start')::date, current_date), dubai_today(), interval '1 day') g
+            left join acc_ads_days a on a.day = g::date group by 1) z;
+          SQL
+          )
+          echo "::notice::months=$m"
 
