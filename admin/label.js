@@ -406,12 +406,12 @@
     ".pt td.q{width:15mm;text-align:left}.pt td.q b{display:inline-block;min-width:11mm;text-align:center;border:.6mm solid #000;border-radius:1.6mm;font:900 15pt/1.25 Arial,sans-serif}",
     ".ch{margin-top:.6mm;font-size:8.5pt;line-height:1.55}.ch span{display:inline-block;border:.3mm solid #000;border-radius:3mm;padding:0 2mm;margin:0 0 .8mm .8mm;font-weight:700}",
     ".bk{border:.45mm dashed #000;border-radius:1.6mm;padding:.6mm 2mm;margin-top:.6mm}",".bk td{font-size:9.5pt;font-weight:700;padding:.6mm 0}.bk td.q{text-align:left;font:900 11pt Arial,sans-serif;width:12mm}",
-    ".ot th{font-size:7pt;font-weight:800;text-align:right;border-bottom:.35mm solid #000;padding:.6mm 0}",".ot th.c,.ot td.c{text-align:center}.ot th.l,.ot td.l{text-align:left}",
+    ".ot{table-layout:fixed}.ot th.zw{width:13mm}.ot th.pw{width:10mm}.ot th.lw{width:19mm}",".ot th{font-size:7pt;font-weight:800;text-align:right;border-bottom:.35mm solid #000;padding:.6mm 0}",".ot th.c,.ot td.c{text-align:center}.ot th.l,.ot td.l{text-align:left}",
     ".ot td{font-size:9pt;font-weight:700;border-bottom:.2mm solid #000;padding:.9mm 0;vertical-align:middle}",
     ".ot td.no{font:800 9.5pt 'Courier New',monospace;direction:ltr;text-align:right;white-space:nowrap}",
     ".ot td.z{font:900 9pt Arial,sans-serif;width:11mm}.ot td.p{width:10mm;font:900 10pt Arial,sans-serif}",
     ".ot td.l{width:19mm;direction:ltr;font:900 9.5pt Arial,sans-serif;white-space:nowrap}.ot td.l.pd{font-size:7.5pt;font-weight:800}",
-    ".ot td .x{display:inline-block;background:#000;color:#fff;border-radius:.8mm;font:800 6.5pt Arial,sans-serif;padding:0 1mm;margin-right:1mm;vertical-align:middle}",
+    ".ot td .x{display:inline-block;background:#000;color:#fff;border-radius:.8mm;font:800 6.5pt Arial,sans-serif;padding:0 1.2mm;margin-top:.4mm;line-height:1.6}",
     ".ok{margin-top:2.2mm;border-top:.5mm solid #000;padding-top:1mm;font-size:8pt;font-weight:800;display:table;width:100%}",".ok>span{display:table-cell}.ok>span.l{text-align:left;direction:ltr;font-size:7pt}",
     "@media screen{body{background:#cfd3da;padding:10px}.pk{width:4in;margin:0 auto;background:#fff;padding:4mm 3.5mm;box-shadow:0 2px 10px rgba(0,0,0,.25)}",
     ".bar{max-width:4in;margin:0 auto 10px;font-size:13px;line-height:1.5}",
@@ -430,14 +430,14 @@
     var rows = d.lines.map(function (l) {
       return '<tr><td class="cb"><i></i></td><td class="nm">' + esc(l.p || l.n) + (l.o ? "<small>" + esc(l.o) + "</small>" : "") + '</td><td class="q"><b>' + esc(l.q) + "</b></td></tr>";
     }).join("");
-    var bd = d.bundles.length ? '<h2><span>العروض في الطلبات</span><small>OFFERS · مفكوكة فوق</small></h2><div class="ch">' +
+    var bd = d.bundles.length ? '<h2><span>العروض في الطلبات</span><small>OFFERS</small></h2><div class="ch">' +
       d.bundles.map(function (l) { return "<span>" + esc(l.n) + " &times;" + esc(l.q) + "</span>"; }).join("") + "</div>" : "";
-    var bk = d.back && d.back.length ? '<h2><span>&#8617; يرجع من العملاء</span><small>COLLECT · استبدال</small></h2><div class="bk"><table><tbody>' +
+    var bk = d.back && d.back.length ? '<h2><span>&#8617; يرجع من العملاء</span><small>COLLECT</small></h2><div class="bk"><table><tbody>' +
       d.back.map(function (l) { return "<tr><td>" + esc(l.n) + '</td><td class="q">' + esc(l.q) + "</td></tr>"; }).join("") + "</tbody></table></div>" : "";
     var ot = (d.rows || []).map(function (r) {
       var x = r.type === "exchange" ? '<span class="x">استبدال</span>' : r.type === "return" ? '<span class="x">استرجاع</span>' : "";
       var c = r.due > 0 ? esc(money(r.due)) : r.paid ? "PAID" : "—";
-      return '<tr><td class="no">' + esc(r.no) + x + '</td><td class="z c">' + esc(r.z) + '</td><td class="p c">' + esc(r.pc) + '</td><td class="l' + (r.due > 0 ? "" : " pd") + '">' + c + "</td></tr>";
+      return '<tr><td class="no">' + esc(r.no) + (x ? "<br>" + x : "") + '</td><td class="z c">' + esc(r.z) + '</td><td class="p c">' + esc(r.pc) + '</td><td class="l' + (r.due > 0 ? "" : " pd") + '">' + c + "</td></tr>";
     }).join("");
     var good = d.orderPieces === d.total;
     return '<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><title>تقرير تجهيز الطلبات</title><style>' + PCSS + "</style></head><body>" +
@@ -449,7 +449,7 @@
       (d.skipped && d.skipped.length ? '<div class="wr">&#9888; ما انحسب (ملغي أو مرتجع): <span>' + d.skipped.map(esc).join(" ") + "</span></div>" : "") +
       '<h2><span>المنتجات للتجهيز</span><small>PICK</small></h2><table class="pt"><tbody>' + rows + "</tbody></table>" +
       bd + bk +
-      '<h2><span>الطلبات</span><small>ORDERS</small></h2><table class="ot"><thead><tr><th>رقم الطلب</th><th class="c">المنطقة</th><th class="c">القطع</th><th class="l">التحصيل</th></tr></thead><tbody>' + ot + "</tbody></table>" +
+      '<h2><span>الطلبات</span><small>ORDERS</small></h2><table class="ot"><thead><tr><th>رقم الطلب</th><th class="c zw">المنطقة</th><th class="c pw">القطع</th><th class="l lw">التحصيل</th></tr></thead><tbody>' + ot + "</tbody></table>" +
       '<div class="ok"><span>' + (good ? "&#10003; قطع الطلبات = إجمالي المنتجات (" + d.total + ")" : "&#9888; فرق: قطع الطلبات " + d.orderPieces + " والمنتجات " + d.total + " — راجع الطلبات") + '</span><span class="l">silverinperfumes.com</span></div>' +
       "</div></body></html>";
   }
