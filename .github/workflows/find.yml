@@ -38,7 +38,7 @@ jobs:
                         from jsonb_array_elements(case when jsonb_array_length(coalesce(o.pricing->'inv','[]')) > 0 then o.pricing->'inv' else o.items end) x) lines
               from orders o) x), '[]'),
             'invoices', coalesce((select json_agg(y) from (
-              select i.invoice_no, i.order_id is null as no_order, i.created_at, i.snapshot->'customer' cust, i.snapshot->>'name' name1
+              select i.invoice_no, i.snapshot s
               from invoices i where i.order_id is null) y), '[]'));
           SQL
           echo "::notice::rows $(grep -o '"order_no"' d.json | wc -l)"
