@@ -173,6 +173,11 @@
     var back = (o.items || []).filter(function (it) { return it.ret; });
     var bcount = back.reduce(function (a, it) { return a + pcs(it); }, 0);
     var count = items.reduce(function (a, it) { return a + pcs(it); }, 0);
+    // «زجاج · قابل للكسر» بس للطلبات اللي فيها دخون الشوكليت أو دخون غزال الفرنسي (حتى داخل العروض) — طلب أيمن
+    var glass = items.some(function (it) {
+      var names = [it.n].concat((it.sub || []).map(function (c) { return c.n; }));
+      return names.some(function (x) { var k = window.slvNorm(x); return k.indexOf("شوكليت") >= 0 || k.indexOf("غزال") >= 0; });
+    });
     var max = 6, shown = items.slice(0, items.length > max ? max - 1 : max).map(function (it) {
       return li(it);
     }).join("");
@@ -201,7 +206,7 @@
       '<div class="ad">' + esc(o.address) + "</div>" +
       (o.note ? '<div class="nt"><b>ملاحظة:</b> ' + esc(o.note) + "</div>" : "") + "</div>" +
       (qr ? '<div class="qw">' + qr + "امسح للتواصل<br>واتساب العميل</div>" : "") + "</div>" +
-      '<div class="it"><div class="ih"><span>المحتويات · ' + count + " قطعة</span><span class=\"fr\">" + GLASS + "زجاج · قابل للكسر</span></div><ul>" + shown + "</ul>" + (back.length ? '<div class="bk"><div class="ih"><span>&#8617; استلم من العميل · COLLECT</span><span class="fr">' + bcount + " قطعة</span></div><ul>" + back.slice(0, 3).map(li).join("") + "</ul></div>" : "") + "</div>" +
+      '<div class="it"><div class="ih"><span>المحتويات · ' + count + " قطعة</span></span>" + (glass ? "<span class=\"fr\">" + GLASS + "زجاج · قابل للكسر</span>" : "") + "</div><ul>" + shown + "</ul>" + (back.length ? '<div class="bk"><div class="ih"><span>&#8617; استلم من العميل · COLLECT</span><span class="fr">' + bcount + " قطعة</span></div><ul>" + back.slice(0, 3).map(li).join("") + "</ul></div>" : "") + "</div>" +
       '<div class="bcw">' + barcode(o.no) + '<div class="on"><span>ORDER</span><b>' + esc(o.no) + "</b><span>" + esc(PMN[o.pm] || "") + "</span></div></div>" +
       '<div class="ft"><span>FROM: Silverin Perfumes · +971 50 876 0798</span><span class="rtl">شكراً لاختيارك سيلفرين</span></div>' +
       "</div>";
