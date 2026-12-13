@@ -206,7 +206,7 @@
       '<div class="ad">' + esc(o.address) + "</div>" +
       (o.note ? '<div class="nt"><b>ملاحظة:</b> ' + esc(o.note) + "</div>" : "") + "</div>" +
       (qr ? '<div class="qw">' + qr + "امسح للتواصل<br>واتساب العميل</div>" : "") + "</div>" +
-      '<div class="it"><div class="ih"><span>المحتويات · ' + count + " قطعة</span></span>" + (glass ? "<span class=\"fr\">" + GLASS + "زجاج · قابل للكسر</span>" : "") + "</div><ul>" + shown + "</ul>" + (back.length ? '<div class="bk"><div class="ih"><span>&#8617; استلم من العميل · COLLECT</span><span class="fr">' + bcount + " قطعة</span></div><ul>" + back.slice(0, 3).map(li).join("") + "</ul></div>" : "") + "</div>" +
+      '<div class="it"><div class="ih"><span>المحتويات · ' + count + " قطعة</span>" + (glass ? "<span class=\"fr\">" + GLASS + "زجاج · قابل للكسر</span>" : "") + "</div><ul>" + shown + "</ul>" + (back.length ? '<div class="bk"><div class="ih"><span>&#8617; استلم من العميل · COLLECT</span><span class="fr">' + bcount + " قطعة</span></div><ul>" + back.slice(0, 3).map(li).join("") + "</ul></div>" : "") + "</div>" +
       '<div class="bcw">' + barcode(o.no) + '<div class="on"><span>ORDER</span><b>' + esc(o.no) + "</b><span>" + esc(PMN[o.pm] || "") + "</span></div></div>" +
       '<div class="ft"><span>FROM: Silverin Perfumes · +971 50 876 0798</span><span class="rtl">شكراً لاختيارك سيلفرين</span></div>' +
       "</div>";
