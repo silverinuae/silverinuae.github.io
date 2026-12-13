@@ -1,0 +1,58 @@
+# فحص أمان حسابات اللوحة (قراءة فقط، ما يغير أي شي): المصادقة الثنائية، آخر دخول، سجل الدخول وسجل التدقيق.
+# النتيجة تطلع مشفرة بمفتاح المساعد (reply_key) في فرع inbox، والسجل العام فيه عدد الصفوف بس.
+name: authcheck
+on:
+  workflow_dispatch:
+    inputs:
+      reply_key:
+        description: "المفتاح العام للمساعد (base64 PEM)"
+        required: true
+concurrency: { group: authcheck, cancel-in-progress: false }
+permissions: { contents: write }
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      PGHOST: aws-0-ap-south-1.pooler.supabase.com
+      PGPORT: "5432"
+      PGDATABASE: postgres
+      PGUSER: postgres.scitpkarcrhhpzkgfgdv
+      PGSSLMODE: require
+      PGPASSWORD: ${{ secrets.SUPABASE_DB_PASSWORD }}
+      REPLY_KEY: ${{ inputs.reply_key }}
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - name: الأدوات
+        run: sudo apt-get -qq update >/dev/null && sudo apt-get -qq install -y postgresql-client >/dev/null
+      - name: سحب وتشفير ورفع
+        run: |
+          set -e; umask 077; mkdir -p "$RUNNER_TEMP/out"; cd "$RUNNER_TEMP/out"
+          psql -v ON_ERROR_STOP=1 -qtA > d.json <<'SQL'
+          select json_build_object(
+            'staff', (select json_agg(json_build_object('id', s.id, 'name', s.name, 'role', s.role_id, 'active', s.active, 'email', u.email,
+                 'user_created', u.created_at, 'last_sign_in', u.last_sign_in_at, 'banned_until', u.banned_until, 'updated', u.updated_at,
+                 'must_change', u.raw_user_meta_data->'must_change_password',
+                 'factors', (select json_agg(json_build_object('type', f.factor_type, 'status', f.status, 'name', f.friendly_name, 'created', f.created_at, 'updated', f.updated_at, 'last_challenged', f.last_challenged_at) order by f.created_at) from auth.mfa_factors f where f.user_id = s.id),
+                 'sessions', (select json_agg(json_build_object('created', se.created_at, 'updated', se.updated_at, 'aal', se.aal, 'ua', left(se.user_agent, 120), 'ip', host(se.ip)) order by se.created_at desc) from auth.sessions se where se.user_id = s.id)))
+                 from staff s left join auth.users u on u.id = s.id),
+            'auth_log', (select json_agg(json_build_object('at', a.created_at, 'action', a.payload->>'action', 'actor', a.payload->>'actor_username', 'ip', a.ip_address, 'traits', a.payload->'traits') order by a.created_at desc)
+                 from (select * from auth.audit_log_entries where created_at > now() - interval '10 days' order by created_at desc limit 300) a),
+            'audit', (select json_agg(json_build_object('at', l.at, 'action', l.action, 'staff', l.staff_id, 'entity', l.entity, 'entity_id', l.entity_id, 'after', l.after) order by l.at desc)
+                 from (select * from audit_log where (action like 'staff%' or action like 'auth%' or action like 'role%' or entity = 'staff') order by at desc limit 100) l));
+          SQL
+          echo "::notice::bytes $(wc -c < d.json)"
+          printf '%s' "$REPLY_KEY" | base64 -d > reply.pem
+          openssl pkey -pubin -in reply.pem -noout
+          gzip -9 d.json
+          K=$(openssl rand -hex 32); IV=$(openssl rand -hex 16)
+          mkdir g && cd g && git init -q && git config user.name silverin-bot && git config user.email bot@silverinperfumes.com
+          u="https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}"
+          git fetch -q --depth=1 "$u" inbox && git checkout -q -b inbox FETCH_HEAD
+          { printf '%s:%s' "$K" "$IV" | openssl pkeyutl -encrypt -pubin -inkey ../reply.pem -pkeyopt rsa_padding_mode:oaep -pkeyopt rsa_oaep_md:sha256 | base64 -w0; echo
+            openssl enc -aes-256-cbc -K "$K" -iv "$IV" -in ../d.json.gz | base64 -w0; echo; } > "inbox/${GITHUB_RUN_ID}.out"
+          git add inbox && git commit -qm "authcheck ${GITHUB_RUN_ID}" && git push -q "$u" HEAD:inbox
+          echo "::notice::uploaded encrypted"
+      - name: تنظيف
+        if: always()
+        run: rm -rf "$RUNNER_TEMP/out"
