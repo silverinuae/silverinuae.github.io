@@ -106,7 +106,16 @@ jobs:
                    pricing = case when jsonb_array_length(ln) > 0 then jsonb_set(coalesce(pricing, '{}'), '{inv}', coalesce(pricing->'inv', '[]') || ln) else pricing end,
                    updated_at = now()
              where id = o.id;
-            if o.stock_out and jsonb_array_length(g) > 0 then perform stock_move_set(o.id, g, 'gift_out', -1); end if;
+            -- الهدية تنخصم من المخزون لو الطلب نفسه انخصم (فاتورة يدوية stock_out، أو طلب موقع تأكد). مرة وحدة لكل هدية.
+            if o.stock_out or exists (select 1 from stock_ledger l where l.order_id = o.id and l.reason = 'order_confirm') then
+              for x in select * from jsonb_array_elements(coalesce(e->'gifts', '[]')) loop
+                if not exists (select 1 from stock_ledger l where l.order_id = o.id and l.reason = 'gift_out'
+                               and l.sku = (x->>'pid') || coalesce(':' || nullif(x->>'opt', ''), '')) then
+                  perform stock_move_set(o.id, jsonb_build_array(jsonb_build_object('id', x->>'pid', 'opt', coalesce(x->>'opt', ''), 'qty', (x->>'q')::int)), 'gift_out', -1);
+                  raise notice 'GIFT_STOCK % %', (x->>'pid') || coalesce(':' || nullif(x->>'opt', ''), ''), (select on_hand from stock_items where sku = (x->>'pid') || coalesce(':' || nullif(x->>'opt', ''), ''));
+                end if;
+              end loop;
+            end if;
             update invoices i set snapshot = (select invoice_snapshot(z) from orders z where z.id = o.id) where i.order_id = o.id;
             perform log_audit('order.edit_gift', 'order', o.id::text, null, jsonb_build_object('order_no', o.order_no, 'gifts', g, 'renamed', e ? 'name'));
             raise notice 'EDIT % gifts=% stock_out=% total_before=%', o.order_no, jsonb_array_length(g), o.stock_out, o.total;
@@ -114,7 +123,7 @@ jobs:
           commit;
           SQL
             ); then echo "$out" | grep -oE 'not_found|ERROR: +[a-z_ ]+' | head -3 | sed -E 's/^/::error::/'; exit 1; fi
-            echo "$out" | grep -oE 'EDIT .*' | sed 's/^/::notice::/'
+            echo "$out" | grep -oE '(EDIT|GIFT_STOCK) .*' | sed 's/^/::notice::/'
             psql -qtA -v no="$(jq -r .edit.order_no p.json)" <<'SQL' | while IFS= read -r l; do echo "::notice::$l"; done
           select format('check status=%s pay=%s/%s total=%s paid=%s stock_out=%s items=%s lines=%s', status, payment_method, payment_status, total, paid, stock_out,
                  (select string_agg((x->>'id') || coalesce(':' || nullif(x->>'opt',''), '') || ' x' || (x->>'qty'), ', ') from jsonb_array_elements(items) x),
