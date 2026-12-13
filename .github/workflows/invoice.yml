@@ -83,6 +83,45 @@ jobs:
           # إخفاء بيانات العميل من أي سطر يطلع بالغلط
           jq -r '[.name, .phone, .address, .note, .pay_ref, (.phone // "" | gsub("[^0-9]"; "")), (.phone // "" | gsub("[^0-9]"; "") | sub("^0"; "971"))] | .[] | select(. != null and . != "")' p.json |
             while IFS= read -r v; do echo "::add-mask::$v"; for w in $v; do [ ${#w} -ge 3 ] && echo "::add-mask::$w"; done; done
+          # تعديل طلب موجود (بطلب أيمن): تصحيح الاسم و/أو إضافة هدايا بسعر 0. الإجمالي ما يتغير، والهدايا تنخصم من المخزون لو الطلب مخصوم.
+          if jq -e '.edit | type == "object"' p.json >/dev/null; then
+            jq -r '.edit.name // empty' p.json | while IFS= read -r v; do echo "::add-mask::$v"; for w in $v; do [ ${#w} -ge 3 ] && echo "::add-mask::$w"; done; done
+            jq -e '.edit.order_no | test("^SLV-[0-9]{6}-[A-Z0-9]{4}$")' p.json >/dev/null || { echo "::error::رقم الطلب غير صحيح"; exit 1; }
+            jq -e '(.edit.gifts // []) | all(.pid and .d and (.q | type == "number" and . > 0 and . < 20))' p.json >/dev/null || { echo "::error::الهدايا غير صحيحة"; exit 1; }
+            if ! out=$(psql -v ON_ERROR_STOP=1 -qtA -v e="$(jq -c .edit p.json)" <<'SQL' 2>&1
+          begin;
+          select set_config('x.e', :'e', true);
+          do $$
+          declare e jsonb := current_setting('x.e')::jsonb; o orders; g jsonb := '[]'; ln jsonb := '[]'; x jsonb;
+          begin
+            select * into o from orders where order_no = e->>'order_no' for update;
+            if o.id is null then raise exception 'not_found'; end if;
+            for x in select * from jsonb_array_elements(coalesce(e->'gifts', '[]')) loop
+              if exists (select 1 from jsonb_array_elements(coalesce(o.pricing->'inv', '[]')) y where y->>'d' = x->>'d') then continue; end if;
+              g := g || jsonb_build_array(jsonb_build_object('id', x->>'pid', 'opt', coalesce(x->>'opt', ''), 'qty', (x->>'q')::int, 'bundle', false));
+              ln := ln || jsonb_build_array(jsonb_build_object('d', x->>'d', 'q', (x->>'q')::int, 'u', 0, 't', 0, 'pid', x->>'pid'));
+            end loop;
+            update orders set customer_name = coalesce(nullif(trim(e->>'name'), ''), customer_name),
+                   items = items || g,
+                   pricing = case when jsonb_array_length(ln) > 0 then jsonb_set(coalesce(pricing, '{}'), '{inv}', coalesce(pricing->'inv', '[]') || ln) else pricing end,
+                   updated_at = now()
+             where id = o.id;
+            if o.stock_out and jsonb_array_length(g) > 0 then perform stock_move_set(o.id, g, 'gift_out', -1); end if;
+            update invoices i set snapshot = (select invoice_snapshot(z) from orders z where z.id = o.id) where i.order_id = o.id;
+            perform log_audit('order.edit_gift', 'order', o.id::text, null, jsonb_build_object('order_no', o.order_no, 'gifts', g, 'renamed', e ? 'name'));
+            raise notice 'EDIT % gifts=% stock_out=% total_before=%', o.order_no, jsonb_array_length(g), o.stock_out, o.total;
+          end $$;
+          commit;
+          SQL
+            ); then echo "$out" | grep -oE 'not_found|ERROR: +[a-z_ ]+' | head -3 | sed -E 's/^/::error::/'; exit 1; fi
+            echo "$out" | grep -oE 'EDIT .*' | sed 's/^/::notice::/'
+            psql -qtA -v no="$(jq -r .edit.order_no p.json)" <<'SQL' | while IFS= read -r l; do echo "::notice::$l"; done
+          select format('check status=%s pay=%s/%s total=%s paid=%s stock_out=%s items=%s lines=%s', status, payment_method, payment_status, total, paid, stock_out,
+                 (select string_agg((x->>'id') || coalesce(':' || nullif(x->>'opt',''), '') || ' x' || (x->>'qty'), ', ') from jsonb_array_elements(items) x),
+                 jsonb_array_length(coalesce(pricing->'inv','[]'))) from orders where order_no = :'no';
+          SQL
+            exit 0
+          fi
           jq -e 'type == "object" and (.lines | type == "array" and length > 0) and (.id == null)' p.json >/dev/null || { echo "::error::بيانات الفاتورة ناقصة"; exit 1; }
           if ! out=$(psql -v ON_ERROR_STOP=1 -qtA -v sid="$CLAUDE_STAFF_ID" -v p="$(cat p.json)" <<'SQL' 2>&1
           begin;
