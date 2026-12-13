@@ -82,12 +82,12 @@ jobs:
           sed -n 2p in.enc | base64 -d | openssl enc -d -aes-256-cbc -K "${kv%%:*}" -iv "${kv##*:}" > p.json || { echo "::error::فك التشفير فشل"; exit 1; }
           # إخفاء بيانات العميل من أي سطر يطلع بالغلط
           jq -r '[.name, .phone, .address, .note, .pay_ref, (.phone // "" | gsub("[^0-9]"; "")), (.phone // "" | gsub("[^0-9]"; "") | sub("^0"; "971"))] | .[] | select(. != null and . != "")' p.json |
-            while IFS= read -r v; do echo "::add-mask::$v"; for w in $v; do [ ${#w} -ge 3 ] && echo "::add-mask::$w"; done; done
+            while IFS= read -r v; do echo "::add-mask::$v"; for w in $v; do if [ ${#w} -ge 3 ]; then echo "::add-mask::$w"; fi; done; done
           # تعديل طلب موجود (بطلب أيمن): تصحيح الاسم و/أو إضافة هدايا بسعر 0. الإجمالي ما يتغير، والهدايا تنخصم من المخزون لو الطلب مخصوم.
           if jq -e '.edit | type == "object"' p.json >/dev/null; then
-            jq -r '.edit.address // empty' p.json | while IFS= read -r v; do echo "::add-mask::$v"; for w in $v; do [ ${#w} -ge 3 ] && echo "::add-mask::$w"; done; done
+            jq -r '.edit.address // empty' p.json | while IFS= read -r v; do echo "::add-mask::$v"; for w in $v; do if [ ${#w} -ge 3 ]; then echo "::add-mask::$w"; fi; done; done
             jq -e '(.edit.emirate // "دبي") | IN("دبي","أبوظبي","الشارقة","عجمان","رأس الخيمة","الفجيرة","أم القيوين","العين")' p.json >/dev/null || { echo "::error::الإمارة غير صحيحة"; exit 1; }
-            jq -r '.edit.name // empty' p.json | while IFS= read -r v; do echo "::add-mask::$v"; for w in $v; do [ ${#w} -ge 3 ] && echo "::add-mask::$w"; done; done
+            jq -r '.edit.name // empty' p.json | while IFS= read -r v; do echo "::add-mask::$v"; for w in $v; do if [ ${#w} -ge 3 ]; then echo "::add-mask::$w"; fi; done; done
             jq -e '.edit.order_no | test("^SLV-[0-9]{6}-[A-Z0-9]{4}$")' p.json >/dev/null || { echo "::error::رقم الطلب غير صحيح"; exit 1; }
             jq -e '(.edit.gifts // []) | all(.pid and .d and (.q | type == "number" and . > 0 and . < 20))' p.json >/dev/null || { echo "::error::الهدايا غير صحيحة"; exit 1; }
             if ! out=$(psql -v ON_ERROR_STOP=1 -qtA -v e="$(jq -c .edit p.json)" <<'SQL' 2>&1
