@@ -15,9 +15,9 @@ on:
   workflow_dispatch:
     inputs:
       action:
-        description: "list = آخر الطلبات • show = طلب واحد • set_status = تغيير الحالة • set_payment = تغيير حالة الدفع • acc_view = الحسابات • set_ads = تسجيل الإعلانات • set_ads_day = إعلانات يوم واحد • set_ads_default = الإعلانات الافتراضية لليوم الفاضي"
+        description: "list = آخر الطلبات • show = طلب واحد • set_status = تغيير الحالة • set_payment = تغيير حالة الدفع • acc_view = الحسابات • set_ads = تسجيل الإعلانات • set_ads_day = إعلانات يوم واحد • set_ads_default = الإعلانات الافتراضية لليوم الفاضي • set_note = ملاحظة الطلب (تظهر في البوليصة والفاتورة) • add_free_line = سطر هدية/عينة بسعر 0 بدون خصم مخزون (فاتورة يدوية)"
         type: choice
-        options: [list, show, set_status, set_payment, acc_view, set_ads, set_ads_day, set_ads_default]
+        options: [list, show, set_status, set_payment, set_note, add_free_line, acc_view, set_ads, set_ads_day, set_ads_default]
         default: list
       order_no:
         description: "رقم الطلب (مثل SLV-261211-ABCD) — لـ show و set_status"
@@ -95,6 +95,10 @@ jobs:
           fi
           if [ "$ACTION" = "set_status" ] && [ "$NEW_STATUS" = "-" ]; then echo "::error::اختر الحالة الجديدة"; exit 1; fi
           if [ "$ACTION" = "set_payment" ] && [ "$NEW_PAY" = "-" ]; then echo "::error::اختر حالة الدفع"; exit 1; fi
+          if [ "$ACTION" = "set_note" ] || [ "$ACTION" = "add_free_line" ]; then
+            [ ${#NOTE} -le 200 ] || { echo "::error::النص طويل"; exit 1; }
+            [ "$ACTION" = "set_note" ] || [ -n "$NOTE" ] || { echo "::error::اكتب نص السطر في note"; exit 1; }
+          fi
           [[ "$FILTER" =~ ^(all|new|pending|confirmed|preparing|ready|shipped|delivered|cancelled|returned)$ ]] || FILTER=all
           echo "ONO=$ORDER_NO" >> $GITHUB_ENV
           echo "FLT=$FILTER" >> $GITHUB_ENV
@@ -181,6 +185,27 @@ jobs:
           SQL
           )
           echo "::notice::now=$now"
+
+      - name: ملاحظة الطلب / سطر هدية
+        if: inputs.action == 'set_note' || inputs.action == 'add_free_line'
+        run: |
+          set -o pipefail
+          out=$(psql -v ON_ERROR_STOP=1 -qtA -v no="$ONO" -v nt="$NOTE" -v act="$ACTION" <<'SQL' 2>&1
+          begin;
+          select case when count(*) = 1 then 'found' else 'not_found' end from orders where order_no = :'no';
+          update orders set customer_note = nullif(trim(:'nt'), ''), updated_at = now()
+            where order_no = :'no' and :'act' = 'set_note';
+          update orders set pricing = jsonb_set(coalesce(pricing, '{}'::jsonb), '{inv}',
+              coalesce(pricing->'inv', '[]'::jsonb) || jsonb_build_array(jsonb_build_object('d', trim(:'nt'), 'q', 1, 'u', 0, 't', 0))), updated_at = now()
+            where order_no = :'no' and :'act' = 'add_free_line' and kind is not null and kind::text <> 'web'
+              and not exists (select 1 from jsonb_array_elements(coalesce(pricing->'inv','[]'::jsonb)) x where x->>'d' = trim(:'nt'));
+          update invoices i set snapshot = invoice_snapshot(o) from orders o where o.order_no = :'no' and i.order_id = o.id;
+          select 'result note=' || (customer_note is not null) || ' lines=' || jsonb_array_length(coalesce(pricing->'inv','[]'::jsonb)) || ' total=' || total || ' items=' || jsonb_array_length(items)
+            from orders where order_no = :'no';
+          commit;
+          SQL
+          ) || { echo "$out" | grep -E 'ERROR' | head -3 | sed -E 's/^/::error::/'; exit 1; }
+          echo "$out" | grep -E 'result|not_found' | while IFS= read -r l; do echo "::notice::$l"; done
 
       - name: الحسابات (قراءة فقط)
         if: inputs.action == 'acc_view'

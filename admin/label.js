@@ -56,6 +56,16 @@
     });
     return hit ? [hit[0], hit[1]] : null;
   }
+  // العين تتبع أبوظبي إدارياً، بس لها منطقة توصيل خاصة: لو الإمارة أبوظبي (أو فاضية) والعنوان فيه «العين» → AAN
+  function zoneOf(em, addr) {
+    var z = zone(em);
+    if (!z || z[0] === "AUH") {
+      var a = " " + String(addr || "").replace(/[^\u0621-\u064aA-Za-z]+/g, " ") + " ";
+      var w = a.trim().split(" ");
+      if (w[0] === "العين" || w[0] === "عين" || / مدينه العين | مدينة العين /.test(a) || /^ ?al ?ain /i.test(a)) return ["AAN", "Al Ain"];
+    }
+    return z;
+  }
   function waNum(p) {
     var d = String(p || "").replace(/\D/g, "");
     if (/^05\d{8}$/.test(d)) d = "971" + d.slice(1);
@@ -174,9 +184,9 @@
       : o.ps === "paid"
         ? '<div class="pay ok"><div class="ck">&#10003; PAID</div><div class="ar2">مدفوع مسبقاً</div><div class="en">لا تحصّل أي مبلغ · Do not collect</div></div>'
         : '<div class="pay no"><div class="ar2">لا يوجد مبلغ للتحصيل</div><div class="en">Nothing to collect</div></div>';
-    var z = zone(o.emirate);
+    var z = zoneOf(o.emirate, o.address);
     var zn = '<div class="zn"><div class="cap">DELIVERY ZONE</div>' + (z ? '<div class="cd">' + z[0] + "</div>" : "") +
-      '<div class="zr">' + esc(o.emirate || "—") + "</div>" + (z ? '<div class="ze">' + z[1] + "</div>" : "") + "</div>";
+      '<div class="zr">' + esc(z && z[0] === "AAN" ? "العين" : (o.emirate || "—")) + "</div>" + (z ? '<div class="ze">' + z[1] + "</div>" : "") + "</div>";
     var ty = OT[o.type];
     var wa = waNum(o.phone);
     var qr = wa ? qrSvg("https://wa.me/" + wa + "?text=" + encodeURIComponent("مرحباً، معك مندوب التوصيل لطلبك من سيلفرين " + (o.no || ""))) : "";
@@ -363,7 +373,7 @@
       var pc = L.reduce(function (a, x) { return a + pcs(x); }, 0);
       var due = window.slvDue({ type: o.order_type, pm: o.payment_method, ps: o.payment_status, total: o.total, paid: o.paid });
       if (due > 0) { cod += due; codN++; }
-      var z = zone(o.emirate);
+      var z = zoneOf(o.emirate, o.address);
       rows.push({ no: o.order_no, z: z ? z[0] : "—", pc: pc, due: due, paid: o.payment_status === "paid", type: o.order_type || "sale", st: o.status });
     });
     var byQ = function (a, b) { return b.q - a.q || String(a.n + a.o).localeCompare(String(b.n + b.o), "ar"); };
