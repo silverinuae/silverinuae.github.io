@@ -12,6 +12,10 @@ on:
         description: "الحالات المطلوبة"
         required: false
         default: "confirmed,preparing"
+      orders:
+        description: "أرقام طلبات معينة بس (اختياري، مفصولة بفاصلة)"
+        required: false
+        default: ""
 concurrency: { group: pick, cancel-in-progress: false }
 permissions: { contents: write }
 jobs:
@@ -27,6 +31,7 @@ jobs:
       PGPASSWORD: ${{ secrets.SUPABASE_DB_PASSWORD }}
       REPLY_KEY: ${{ inputs.reply_key }}
       STATUSES: ${{ inputs.statuses }}
+      ONLY: ${{ inputs.orders }}
       GH_TOKEN: ${{ github.token }}
     steps:
       - uses: actions/checkout@v4
@@ -37,13 +42,15 @@ jobs:
       - name: سحب الطلبات (داخل الجهاز فقط)
         run: |
           [[ "$STATUSES" =~ ^[a-z,]{3,80}$ ]] || { echo "::error::statuses غير صحيح"; exit 1; }
+          [[ -z "$ONLY" || "$ONLY" =~ ^[A-Z0-9,-]{8,600}$ ]] || { echo "::error::orders غير صحيح"; exit 1; }
           umask 077
-          psql -v ON_ERROR_STOP=1 -qtA -v st="$STATUSES" > "$RUNNER_TEMP/d.json" <<'SQL'
+          psql -v ON_ERROR_STOP=1 -qtA -v st="$STATUSES" -v only="$ONLY" > "$RUNNER_TEMP/d.json" <<'SQL'
           select json_build_object(
             'orders', coalesce((select json_agg(x order by x.created_at) from (
               select o.id, o.order_no, o.status, o.kind, o.order_type, o.is_test, o.created_at, o.customer_name, o.phone, o.emirate, o.address,
                      o.customer_note, o.gift, o.payment_method, o.payment_status, o.paid, o.total, o.items, o.items_in, o.pricing
-              from orders o where o.status::text = any(string_to_array(:'st', ',')) and not coalesce(o.is_test, false)) x), '[]'),
+              from orders o where o.status::text = any(string_to_array(:'st', ',')) and not coalesce(o.is_test, false)
+                and (:'only' = '' or o.order_no = any(string_to_array(:'only', ',')))) x), '[]'),
             'pending', coalesce((select json_agg(o.order_no order by o.created_at) from orders o where o.status::text in ('pending','new') and not coalesce(o.is_test, false)), '[]'),
             'products', (select json_agg(json_build_object('id', id, 'name_ar', name_ar)) from products),
             'bundles', (select json_agg(json_build_object('id', id, 'name_ar', name_ar)) from bundles),
