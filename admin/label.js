@@ -44,7 +44,7 @@
   // منطقة التوصيل: تقبل العربي والإنجليزي وطرق الكتابة المختلفة (أبو ظبي / ابوظبي / Abu Dhabi …)
   var ZN = [["DXB", "Dubai", ["دبي", "dubai"]], ["AUH", "Abu Dhabi", ["ابوظبي", "abudhabi"]], ["SHJ", "Sharjah", ["الشارقه", "شارقه", "sharjah", "sharjha"]],
     ["AJM", "Ajman", ["عجمان", "ajman"]], ["RAK", "Ras Al Khaimah", ["راسالخيمه", "رسالخيمه", "rasalkhaimah", "rak"]], ["FUJ", "Fujairah", ["الفجيره", "فجيره", "fujairah", "fujaira"]],
-    ["UAQ", "Umm Al Quwain", ["امالقيوين", "ummalquwain"]], ["AAN", "Al Ain", ["العين", "alain"]]];
+    ["UAQ", "Umm Al Quwain", ["امالقيوين", "ummalquwain"]], ["AAN", "Al Ain", ["العين", "alain"]], ["KSA", "Saudi Arabia", ["السعوديه", "saudi", "ksa"]]];
   function zone(em) {
     var k = window.slvNorm(em).replace(/[^a-z\u0621-\u064a]/g, "");
     if (!k) return null;
