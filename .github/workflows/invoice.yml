@@ -138,6 +138,16 @@ jobs:
             exit 0
           fi
           jq -e 'type == "object" and (.lines | type == "array" and length > 0) and (.id == null)' p.json >/dev/null || { echo "::error::بيانات الفاتورة ناقصة"; exit 1; }
+          # إعادة حفظ فاتورة يدوية موجودة (تعديل الكميات/التوصيل): order_no بدل id، المخزون يرجع وينخصم من جديد داخل save_manual_invoice
+          if jq -e '.order_no != null' p.json >/dev/null; then
+            jq -e '.order_no | test("^SLV-[0-9]{6}-[A-Z0-9]{4}$")' p.json >/dev/null || { echo "::error::رقم الطلب غير صحيح"; exit 1; }
+            oid=$(psql -qtA -v no="$(jq -r .order_no p.json)" <<'SQL'
+          select id from orders where order_no = :'no' and kind = 'manual';
+          SQL
+            )
+            [ -n "$oid" ] || { echo "::error::الطلب مو موجود أو مو فاتورة يدوية"; exit 1; }
+            jq --arg id "$oid" '.id = $id | del(.order_no)' p.json > p2.json && mv p2.json p.json
+          fi
           if ! out=$(psql -v ON_ERROR_STOP=1 -qtA -v sid="$CLAUDE_STAFF_ID" -v p="$(cat p.json)" <<'SQL' 2>&1
           begin;
           insert into staff(id, name, email, role_id, active, extra_perms) values (:'sid', 'Claude (مساعد)', null, 'fulfillment', true, '{invoices.create}')
