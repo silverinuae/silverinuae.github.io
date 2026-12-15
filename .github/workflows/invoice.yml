@@ -88,6 +88,7 @@ jobs:
             jq -r '.edit.address // empty' p.json | while IFS= read -r v; do echo "::add-mask::$v"; for w in $v; do if [ ${#w} -ge 3 ]; then echo "::add-mask::$w"; fi; done; done
             jq -e '(.edit.emirate // "دبي") | IN("دبي","أبوظبي","الشارقة","عجمان","رأس الخيمة","الفجيرة","أم القيوين","العين")' p.json >/dev/null || { echo "::error::الإمارة غير صحيحة"; exit 1; }
             jq -r '.edit.name // empty' p.json | while IFS= read -r v; do echo "::add-mask::$v"; for w in $v; do if [ ${#w} -ge 3 ]; then echo "::add-mask::$w"; fi; done; done
+            jq -e '(.edit.payment // "cod") | IN("cod","bank","link")' p.json >/dev/null || { echo "::error::طريقة الدفع غير صحيحة"; exit 1; }
             jq -e '.edit.order_no | test("^SLV-[0-9]{6}-[A-Z0-9]{4}$")' p.json >/dev/null || { echo "::error::رقم الطلب غير صحيح"; exit 1; }
             jq -e '(.edit.gifts // []) | all(.pid and .d and (.q | type == "number" and . > 0 and . < 20))' p.json >/dev/null || { echo "::error::الهدايا غير صحيحة"; exit 1; }
             if ! out=$(psql -v ON_ERROR_STOP=1 -qtA -v e="$(jq -c .edit p.json)" <<'SQL' 2>&1
@@ -106,6 +107,7 @@ jobs:
             update orders set customer_name = coalesce(nullif(trim(e->>'name'), ''), customer_name),
                    emirate = coalesce(nullif(trim(e->>'emirate'), ''), emirate),
                    address = coalesce(nullif(trim(e->>'address'), ''), address),
+                   payment_method = coalesce(nullif(e->>'payment', ''), payment_method::text)::text,
                    items = items || g,
                    pricing = case when jsonb_array_length(ln) > 0 then jsonb_set(coalesce(pricing, '{}'), '{inv}', coalesce(pricing->'inv', '[]') || ln) else pricing end,
                    updated_at = now()
@@ -121,7 +123,7 @@ jobs:
               end loop;
             end if;
             update invoices i set snapshot = (select invoice_snapshot(z) from orders z where z.id = o.id) where i.order_id = o.id;
-            perform log_audit('order.edit_gift', 'order', o.id::text, null, jsonb_build_object('order_no', o.order_no, 'gifts', g, 'renamed', e ? 'name', 'moved', e ? 'emirate' or e ? 'address'));
+            perform log_audit('order.edit_gift', 'order', o.id::text, null, jsonb_build_object('order_no', o.order_no, 'gifts', g, 'renamed', e ? 'name', 'moved', e ? 'emirate' or e ? 'address', 'pay', e->>'payment'));
             raise notice 'EDIT % gifts=% stock_out=% total_before=%', o.order_no, jsonb_array_length(g), o.stock_out, o.total;
           end $$;
           commit;
