@@ -40,7 +40,7 @@ jobs:
           set -o pipefail; umask 077; mkdir -p "$RUNNER_TEMP/k"; cd "$RUNNER_TEMP/k"
           printf '%s' "$REPLY_KEY" | base64 -d > reply.pem
           openssl pkey -pubin -in reply.pem -noout || { echo "::error::reply_key غير صحيح"; exit 1; }
-          [[ "$ORDER_NO" =~ ^SLV-[0-9]{6}-[A-Z0-9]{4}$ ]] || { echo "::error::رقم الطلب غير صحيح"; exit 1; }
+          [[ "$ORDER_NO" =~ ^(SLV-[0-9]{6}-[A-Z0-9]{4}|INV-[0-9]{4}-[0-9]{3,5})$ ]] || { echo "::error::رقم الطلب غير صحيح"; exit 1; }
           tok=$(psql -qtA -v no="$ORDER_NO" <<'SQL'
           select i.token from invoices i join orders o on o.id = i.order_id where o.order_no = :'no' order by i.issued_at desc limit 1;
           SQL
