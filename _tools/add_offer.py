@@ -4,15 +4,15 @@ Edit the O dict, run `winter.py off`, run this, then `winter.py on`. Every repla
 import json, os, re, sys, hashlib
 R = os.path.dirname(os.path.dirname(os.path.abspath(__file__))) + "/"
 O = dict(
-  id="b-oudfr", slug="offer-sheikh-french-oud", items=["oud-sheikh", "oud-fr"], price=250, full=290, migration="019_offer_sheikh_french.sql",
-  sq="o_duo", wide="h_duo", gallery=["o_duo", "sheikh", "fr", "sheikh_2", "fr_2"], after="b-frghz",
-  name=dict(ar="عود الشيخ عبدالله + العود الفرنسي المعتّق", en="Sheikh Abdullah Oud + Aged French Oud"),
-  note=dict(ar="شتاك يبيله عود فاخر يفتح النفس… واحد لمجلسك وواحد لثوبك، وتوصيل مجاني", en="A winter worthy of fine oud: one for your majlis, one for your clothes — free delivery"),
+  id="b-gift9", slug="offer-perfumes-diwan", items=["box-perf", "diwan"], price=250, full=350, migration="022_offer_perfumes_diwan.sql",
+  sq="o_gift9", wide="h_gift9", gallery=["o_gift9", "pbox", "diwan_bottles", "diwan_open", "diwan"], after="b-full",
+  name=dict(ar="بوكس عطور عبق الخليج + بوكس ديوان الخليج", en="Abaq Perfume Box + Diwan Al Khaleej Box"),
+  note=dict(ar="محتار شو تهدي؟ اهدِ تسع روائح… 3 عطور و3 مسك و3 دهن عود، وتوصيل مجاني", en="Not sure what to gift? Give nine scents: 3 perfumes, 3 musks and 3 oud oils — free delivery"),
   tag=dict(ar="عرض نهاية العام • توصيل مجاني", en="Year-end offer • Free delivery"),
   until=dict(ar="العرض لين 3 يناير", en="Offer ends 3 January"),
-  use={"oud-sheikh": dict(ar="لمجلسك… يعبّيه بفوحانه", en="For your majlis"), "oud-fr": dict(ar="لثوبك… يثبت وياك", en="For your clothes")},
-  hero=dict(ar=("شتاك يبيله عود فاخر يفتح النفس", "عود الشيخ عبدالله لمجلسك، والعود الفرنسي المعتّق لثوبك… الاثنين بسعر واحد، لين 3 يناير."),
-            en=("A winter worthy of fine oud", "Sheikh Abdullah Oud for your majlis and Aged French Oud for your clothes — one price, until 3 January.")),
+  use={"box-perf": dict(ar="عطور مركّزة… تثبت وتفوح", en="Concentrated perfumes"), "diwan": dict(ar="لكل وقت ريحته", en="A scent for every moment")},
+  hero=dict(ar=("محتار شو تهدي؟ اهدِ تسع روائح", "بوكس عطور عبق الخليج وبوكس ديوان الخليج… عطور ومسك ودهن عود في هدية وحدة، لين 3 يناير."),
+            en=("Not sure what to gift? Give nine scents", "The Abaq perfume box and the Diwan box: perfumes, musks and oud oils in one gift, until 3 January.")),
 )
 F, out = {}, {}
 def rd(p):
@@ -110,7 +110,7 @@ for l in ("ar", "en"):
     h = one(h, tr, tr + new, "hero track")
     dots = re.search(r'(<div class="hero-ui" id="dots">)(.*?)(</div></section>)', h, re.S); n = dots[2].count("<button") + 1; dl = re.search(r'aria-label="(\D+?) ?1"', dots[2])[1]
     h = h.replace(dots[0], dots[1] + "".join(f'<button class="dot {"on" if k == 0 else ""}" data-slide="{k}" aria-label="{dl} {k+1}"><i></i></button>' for k in range(n)) + dots[3])
-    h, c = re.subn(r'<link rel="preload" as="image" href="/assets/v/[^>]*>', f'<link rel="preload" as="image" type="image/avif" imagesrcset="/assets/img/{O["wide"]}-800.avif?v=9 800w, /assets/img/{O["wide"]}-1600.avif?v=9 1600w" imagesizes="(min-width:900px) 50vw, 100vw" fetchpriority="high">', h)
+    h, c = re.subn(r'<link rel="preload" as="image" [^>]*>', f'<link rel="preload" as="image" type="image/avif" imagesrcset="/assets/img/{O["wide"]}-800.avif?v=9 800w, /assets/img/{O["wide"]}-1600.avif?v=9 1600w" imagesizes="(min-width:900px) 50vw, 100vw" fetchpriority="high">', h)
     if c != 1: sys.exit(f"hero preload {c}")
     card = (f'<article class="fo"><a class="fo-im" href="{url}" aria-label="{N}">' + pic(O["sq"], "(min-width:900px) 50vw, 100vw", (600, 1200), (1200, 1200), N, 'loading="lazy"') + f'<span class="fo-save">{t["save"]}</span><span class="fo-ship">{t["ship"]}</span></a>\n    <div class="fo-bd"><h3><a href="{url}">{N}</a></h3><p>{E(O["note"][l])}</p><div class="inc">{O["until"][l]}</div>\n    <div class="row"><div class="amt">{big(l, O["price"])}<s>{O["full"]}</s></div><button class="btn btn-gold" data-bundle="{O["id"]}">{t["add"]}</button></div></div></article>')
     F[f"{pre}index.html"] = one(h, '<div class="fo-g">', '<div class="fo-g">' + card, "offers grid")

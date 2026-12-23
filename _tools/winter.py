@@ -41,7 +41,7 @@ def tree(lang):
     bs+=f'<button class="wx-b" type="button" data-wx="wx{i}" aria-pressed="{"true" if i==0 else "false"}" aria-label="{t["tap"]}{n}" style="left:{l}%;top:{tp}%;--w:-{i*.7:.1f}s"><i><img src="/assets/winter/img/b_{o}.webp" alt="" loading="lazy"></i></button>'
     ts+=f'<template id="wx{i}">{c}</template>'
   return f'<section class="wx-tree" aria-labelledby="wxH"><div class="wx-in"><div class="hd"><span class="kicker">{t["k"]}</span><h2 id="wxH">{t["h"]}</h2><p>{t["p"]}</p></div><div class="wx-stage"><picture><source type="image/avif" srcset="/assets/winter/img/tree-800.avif 800w, /assets/winter/img/tree-1300.avif 1300w" sizes="(min-width:900px) 600px, 100vw"><img src="/assets/winter/img/tree-800.webp" alt="{t["alt"]}" width="800" height="1066" loading="lazy" decoding="async"></picture><span class="wx-star"></span>{bs}</div><div class="wx-card" aria-live="polite">{first}</div></div>{ts}</section>'
-HERO=['h_duo','full_col','h_col','choc','h_spray']
+HERO=['h_gift9','h_duo','full_col','h_col','choc','h_spray']
 def on(s,v):
   if O in s:return s
   lang='en' if '<html lang="en"' in s else 'ar'
@@ -56,7 +56,7 @@ def on(s,v):
     s=s[:i]+gar+h+s[j:]
     k=s.index('<section class="trust"');k=s.index('</section>',k)+10
     s=s[:k]+O+tree(lang)+C+s[k:]
-    s=re.sub(r'(<link rel="preload" as="image" type="image/avif" imagesrcset="/assets/img/h_duo-[^>]*>)',lambda x:f'<!--wxo{x.group(1)}wxo-->{O}<link rel="preload" as="image" type="image/avif" imagesrcset="/assets/winter/img/hero_h_duo-800.avif 800w, /assets/winter/img/hero_h_duo-1600.avif 1600w" imagesizes="(min-width:900px) 60vw, 100vw" fetchpriority="high">{C}',s)
+    s=re.sub(r'(<link rel="preload" as="image" type="image/avif" imagesrcset="/assets/img/h_gift9-[^>]*>)',lambda x:f'<!--wxo{x.group(1)}wxo-->{O}<link rel="preload" as="image" type="image/avif" imagesrcset="/assets/winter/img/hero_h_gift9-800.avif 800w, /assets/winter/img/hero_h_gift9-1600.avif 1600w" imagesizes="(min-width:900px) 60vw, 100vw" fetchpriority="high">{C}',s)
   s=re.sub(r'(?<!\.com)/assets/img/('+ALT+r')-(\d)',r'/assets/winter/img/\1-\2',s)
   s=s.replace('content="#f7f4ee"','content="#f8fbff"').replace('src="/assets/js/app.js','src="/assets/winter/app.js')
   s=s.replace('</head>',f'{O}<link rel="stylesheet" href="/assets/winter/winter.css?v={v}">{C}</head>',1)
