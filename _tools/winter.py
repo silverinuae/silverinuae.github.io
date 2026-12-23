@@ -11,6 +11,7 @@ def wr(p,s):
   os.makedirs(os.path.dirname(p),exist_ok=True);open(p,'w',encoding='utf8',newline='').write(s)
 KEYS=sorted({f.rsplit('-',1)[0] for f in os.listdir(A+'img') if re.search(r'-\d+\.avif$',f) and not f.startswith(('hero_','tree'))},key=lambda k:(-len(k),k))
 ALT='|'.join(KEYS);O,C='<!--wx-->','<!--/wx-->'
+vv=lambda n:hashlib.md5(open(A+'v/'+n+'.mp4','rb').read()).hexdigest()[:6]
 ver=lambda:hashlib.md5(b''.join(open(A+f,'rb').read() for f in('winter.css','winter.js','app.js'))).hexdigest()[:8]
 def patch_js():
   s=rd(R+'/assets/js/app.js');a='re=e=>`${W.base}assets/${e}`';assert s.count(a)==1
@@ -50,7 +51,7 @@ def on(s,v):
     def m(x):
       k,name=next(n);lab=re.search(r'(?:aria-label|alt)="([^"]*)"',x.group(2)).group(1);b=f'/assets/winter/img/hero_{name}'
       lz='fetchpriority="high"' if k==0 else 'loading="lazy"'
-      return f'{x.group(1)}<!--wxo{x.group(2)}wxo-->{O}<picture><source type="image/avif" srcset="{b}-800.avif 800w, {b}-1600.avif 1600w" sizes="(min-width:900px) 60vw, 100vw"><img src="{b}-800.webp" srcset="{b}-800.webp 800w, {b}-1600.webp 1600w" sizes="(min-width:900px) 60vw, 100vw" width="1600" height="1200" alt="{lab}" decoding="async" {lz}></picture>{C}</div><div class="copy">'
+      return f'{x.group(1)}<!--wxo{x.group(2)}wxo-->{O}<div class="wxm"><picture><source type="image/avif" srcset="{b}-800.avif 800w, {b}-1600.avif 1600w" sizes="(min-width:900px) 60vw, 100vw"><img src="{b}-800.webp" srcset="{b}-800.webp 800w, {b}-1600.webp 1600w" sizes="(min-width:900px) 60vw, 100vw" width="1600" height="1200" alt="{lab}" decoding="async" {lz}></picture><video class="wxv" data-src="/assets/winter/v/{name}.mp4?v={vv(name)}" muted playsinline preload="none" aria-hidden="true" tabindex="-1"></video></div>{C}</div><div class="copy">'
     h=re.sub(r'(<div class="media">)(.*?)</div><div class="copy">',m,h,flags=re.S)
     gar=f'{O}<img class="wx-gar" src="/assets/winter/img/garland-900.webp" srcset="/assets/winter/img/garland-900.webp 900w, /assets/winter/img/garland-1800.webp 1800w" sizes="(min-width:900px) 1500px, 520px" width="900" height="219" alt="" aria-hidden="true">{C}'
     s=s[:i]+gar+h+s[j:]

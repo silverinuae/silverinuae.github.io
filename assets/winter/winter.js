@@ -4,6 +4,9 @@ const D=document,H=D.documentElement,ar=H.lang!=="en",calm=matchMedia("(prefers-
 const $=(s,r=D)=>r.querySelector(s),$$=(s,r=D)=>[...r.querySelectorAll(s)];
 const store={get(k){try{return localStorage.getItem(k)}catch{return null}},set(k,v){try{localStorage.setItem(k,v)}catch{}}};
 
+/* living hero: show each clip only once it is really playing, the still stays underneath */
+$$(".wxv").forEach(v=>{const f=()=>v.classList.add("on");v.addEventListener("playing",f);v.paused||v.readyState<3||f()});
+
 /* drifts */
 const drift=(cls,fill)=>{const s=D.createElementNS("http://www.w3.org/2000/svg","svg");s.setAttribute("viewBox","0 0 1440 60");s.setAttribute("preserveAspectRatio","none");s.setAttribute("aria-hidden","true");s.setAttribute("class","wx-drift "+cls);
  s.innerHTML=cls==="t"?`<path fill="#b9d0ea" d="M0 0h1440v32c-120 22-210-6-330 2s-190 30-330 18-190-28-330-16S180 58 0 34z"/><path fill="${fill}" d="M0 0h1440v22c-130 24-220-4-340 4s-180 26-320 14-200-26-330-14S170 46 0 24z"/>`:`<path fill="#b9d0ea" d="M0 60h1440V26c-140-26-230 8-350 2S900 0 760 12 560 40 420 30 170 2 0 28z"/><path fill="${fill}" d="M0 60h1440V38c-140-26-230 8-350 2S900 12 760 24 560 52 420 42 170 14 0 40z"/>`;return s};
