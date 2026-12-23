@@ -63,7 +63,7 @@ amt = lambda l, p: f"{p} درهم" if l == "ar" else f"AED {p}"
 big = lambda l, p: f"{p} <small>درهم</small>" if l == "ar" else f"<small>AED</small> {p}"
 TX = dict(ar=dict(add="أضف العرض", save=f"وفّر {save} درهم", ship="توصيل مجاني", cart="أضف العرض للسلة", more="التفاصيل", note="توصيل سريع ومجاني لهذا العرض", b="سيلفرين للعطور"),
           en=dict(add="Add offer", save=f"Save AED {save}", ship="Free delivery", cart="Add offer to cart", more="Details", note="Fast delivery — free on this offer", b="Silverin Perfumes"))
-tpl = "offer-french-oud-ghazal"
+tpl = "offer-perfumes-diwan"
 for l in ("ar", "en"):
     pre = "" if l == "ar" else "en/"; t = TX[l]; N = E(O["name"][l]); url = f"/{pre}p/{O['slug']}/"; inc = " + ".join(E(META[x][l]) for x in O["items"])
     # offer page
@@ -72,7 +72,7 @@ for l in ("ar", "en"):
     title = f"{N} — {amt(l, O['price'])} | {t['b']}"
     cut = s.index('<section class="also wrap">'); head, also = s[:cut], s[cut:]
     e2 = also.index("</section>"); rail, tail = also[:e2], also[e2:]
-    head = head.replace(tpl, O["slug"]).replace("b-frghz", O["id"]); tail = tail.replace(tpl, O["slug"]).replace("b-frghz", O["id"])
+    head = head.replace(tpl, O["slug"]).replace("b-gift9", O["id"]); tail = tail.replace(tpl, O["slug"]).replace("b-gift9", O["id"])
     head = re.sub(r"<title>.*?</title>", lambda _: f"<title>{title}</title>", head)
     head = re.sub(r'(<meta name="description" content=")[^"]*', lambda x: x[1] + desc, head)
     head = re.sub(r'(<meta property="og:description" content=")[^"]*', lambda x: x[1] + desc, head)
@@ -85,7 +85,7 @@ for l in ("ar", "en"):
         else: o["itemListElement"][-1]["name"] = O["name"][l]
         return '<script type="application/ld+json">' + json.dumps(o, ensure_ascii=False, separators=(",", ":")) + "</script>"
     head = re.sub(r'<script type="application/ld\+json">(.*?)</script>', ld, head, flags=re.S)
-    head = one(head, f'data-price="200"', f'data-price="{O["price"]}"', "data-price")
+    head = one(head, f'data-price="250"', f'data-price="{O["price"]}"', "data-price")
     trk = "".join(f'<div class="gi" data-k="{k}">' + pic(g, "(min-width:900px) 50vw, 100vw", (600, 1200), (1200, 1200), f"{N} — {k+1}", 'fetchpriority="high"' if k == 0 else 'loading="lazy"') + "</div>" for k, g in enumerate(O["gallery"]))
     head = re.sub(r'<div class="track">.*?</div></div>(\s*<div class="gdots">).*?</div>', lambda x: f'<div class="track">{trk}</div>' + x[1] + "".join(f'<i class="{"on" if k == 0 else ""}"></i>' for k in range(len(O["gallery"]))) + "</div>", head, count=1, flags=re.S)
     lab = "صورة" if l == "ar" else "Image"
@@ -123,3 +123,4 @@ for p, s in F.items():
     if not os.path.exists(R + p) or open(R + p, encoding="utf8", newline="").read() != s: open(R + p, "w", encoding="utf8", newline="").write(s); print("wrote", p)
 sys.path.insert(0, R + "_tools"); os.chdir(R)
 import store_edit; store_edit.bump_version()
+import runpy; runpy.run_path(R + "_tools/offers_page.py")

@@ -114,7 +114,7 @@ export const PRODUCTS = [
     hl: { ar: ["تركيبة حصرية من سيلفرين", "شوكليت • فانيلا • مسك", "30 قطعة في العلبة", "عرض: علبتين بـ 230 • 3 علب بـ 330 درهم"], en: ["A Silverin signature blend", "Chocolate • vanilla • musk", "30 pieces per pack"] } },
 
   { id: "ghazal", slug: "ghazal-french-bakhoor", cat: "dukhoon", img: "ghz", gallery: ["ghz", "ghz_2", "ghz_3"],
-    price: 120, type: "burn", fam: ["sweet"], int: 1, use: ["me", "home"], rel: ["choc", "oud-fr", "spray", "diwan"],
+    price: 120, stock: false, type: "burn", fam: ["sweet"], int: 1, use: ["me", "home"], rel: ["choc", "oud-fr", "spray", "diwan"],
     name: { ar: "دخون غزال الفرنسي", en: "Ghazal French Bakhoor" },
     tag: { ar: "نفحات فرنسية", en: "French notes" },
     ds: { ar: "رائحة فرنسية حلوة بلمسات مسكية ناعمة.", en: "A sweet French scent with soft musky touches." },
@@ -246,13 +246,13 @@ export const BUNDLES = [
   { id: "b-oud", off: true, manual: true, slug: "offer-oud-duo", items: ["oud-dahn", "oud-sheikh"], price: 250, gallery: ["dahn", "sheikh", "sheikh_2", "dahn_2"],
     name: { ar: "عرض العود الفاخر", en: "Luxury Oud Duo" },
     note: { ar: "الأكثر مبيعاً مع عود الشيخ عبدالله", en: "Our best seller with Sheikh Abdullah Oud" } },
-  { id: "b-frghz", slug: "offer-french-oud-ghazal", items: ["oud-fr", "ghazal"], price: 200, gallery: ["fr", "ghz", "fr_2", "ghz_2"],
+  { id: "b-frghz", off: true, manual: true, slug: "offer-french-oud-ghazal", items: ["oud-fr", "ghazal"], price: 200, gallery: ["fr", "ghz", "fr_2", "ghz_2"],
     name: { ar: "العود الفرنسي ودخون غزال", en: "French Oud & Ghazal" },
     note: { ar: "عود معتّق سنة مع دخون بنفحات فرنسية", en: "One-year aged oud with French-note bakhoor" } },
   { id: "b-oudfr", slug: "offer-sheikh-french-oud", items: ["oud-sheikh", "oud-fr"], price: 250, img: "o_duo", gallery: ["o_duo", "sheikh", "fr", "sheikh_2", "fr_2"], featured: true, free: true, gift: true,
     name: { ar: "عود الشيخ عبدالله + العود الفرنسي المعتّق", en: "Sheikh Abdullah Oud + Aged French Oud" },
     note: { ar: "شتاك يبيله عود فاخر يفتح النفس… واحد لمجلسك وواحد لثوبك، وتوصيل مجاني", en: "A winter worthy of fine oud: one for your majlis, one for your clothes — free delivery" } },
-  { id: "b-chocghz", slug: "offer-bakhoor-duo", items: ["choc", "ghazal"], price: 200, gallery: ["choc_2", "ghz_2", "choc", "ghz"],
+  { id: "b-chocghz", off: true, manual: true, slug: "offer-bakhoor-duo", items: ["choc", "ghazal"], price: 200, gallery: ["choc_2", "ghz_2", "choc", "ghz"],
     name: { ar: "عرض الدخون", en: "Bakhoor Duo" },
     note: { ar: "الشوكليت الحصري مع غزال الفرنسي", en: "Signature chocolate with Ghazal French" } }
 ];
