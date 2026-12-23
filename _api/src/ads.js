@@ -206,6 +206,7 @@ export function catalogRows(lang, base, stock) {
     } else rows.push({ ...base, id: p.id, item_group_id: "", price: p.price, link: url(p.slug), image: img(p.img), more: gal.map(img), availability: avail(p.id) });
   }
   for (const b of BUNDLES) {
+    if (b.off) continue; // عرض موقوف بموافقة المالك
     const comps = b.items.map(P); if (comps.some(x => !x)) continue;
     const full = comps.reduce((a, x) => a + x.price, 0), main = b.img || comps[0].img;
     rows.push({ id: b.id, item_group_id: "", title: L(b.name), description: [L(b.note), comps.map(x => L(x.name)).join(" + ")].filter(Boolean).join(" — "), brand: TC.BRAND,
