@@ -77,7 +77,9 @@ export function price(cart, code, lang = "ar") {
   const net = r2(sub - disc);
   const freeByItem = units.some(u => u.ids.some(id => CONFIG.FREE_SHIP_IDS.includes(id)));
   /* التوصيل المجاني: قيمة المنتجات (بأسعار العروض المعتمدة) قبل خصم المنتج الثاني والأكواد ≥ 300، أو منتج/عرض يشمل التوصيل المجاني */
-  const freeShip = units.length > 0 && (afterOffers >= CONFIG.FREE_SHIP_MIN || freeByItem);
+  /* عرض مكتوب عليه توصيل مجاني (free) — سواء انضاف كعرض أو تكوّن تلقائياً من منتجاته */
+  const freeByOffer = cart.some(l => l.bundle && B(l.id).free) || lines.some(x => x.k === "bundle" && B(x.id).free);
+  const freeShip = units.length > 0 && (afterOffers >= CONFIG.FREE_SHIP_MIN || freeByItem || freeByOffer);
   const ship = units.length ? (freeShip ? 0 : CONFIG.DELIVERY_FEE) : 0;
   const bsave = cart.filter(l => l.bundle).reduce((a, l) => a + (sumOf(B(l.id).items) - B(l.id).price) * l.qty, 0);
   return {

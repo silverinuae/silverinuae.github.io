@@ -247,6 +247,9 @@ export const BUNDLES = [
   { id: "b-frghz", slug: "offer-french-oud-ghazal", items: ["oud-fr", "ghazal"], price: 200, gallery: ["fr", "ghz", "fr_2", "ghz_2"],
     name: { ar: "العود الفرنسي ودخون غزال", en: "French Oud & Ghazal" },
     note: { ar: "عود معتّق سنة مع دخون بنفحات فرنسية", en: "One-year aged oud with French-note bakhoor" } },
+  { id: "b-oudfr", slug: "offer-sheikh-french-oud", items: ["oud-sheikh", "oud-fr"], price: 250, img: "o_duo", gallery: ["o_duo", "sheikh", "fr", "sheikh_2", "fr_2"], featured: true, free: true, gift: true,
+    name: { ar: "عود الشيخ عبدالله + العود الفرنسي المعتّق", en: "Sheikh Abdullah Oud + Aged French Oud" },
+    note: { ar: "شتاك يبيله عود فاخر يفتح النفس… واحد لمجلسك وواحد لثوبك، وتوصيل مجاني", en: "A winter worthy of fine oud: one for your majlis, one for your clothes — free delivery" } },
   { id: "b-chocghz", slug: "offer-bakhoor-duo", items: ["choc", "ghazal"], price: 200, gallery: ["choc_2", "ghz_2", "choc", "ghz"],
     name: { ar: "عرض الدخون", en: "Bakhoor Duo" },
     note: { ar: "الشوكليت الحصري مع غزال الفرنسي", en: "Signature chocolate with Ghazal French" } }
