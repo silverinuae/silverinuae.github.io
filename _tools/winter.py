@@ -9,7 +9,7 @@ R=os.path.dirname(os.path.dirname(os.path.abspath(__file__)));A=R+'/assets/winte
 rd=lambda p:open(p,encoding='utf8',newline='').read()
 def wr(p,s):
   os.makedirs(os.path.dirname(p),exist_ok=True);open(p,'w',encoding='utf8',newline='').write(s)
-KEYS=sorted({f.rsplit('-',1)[0] for f in os.listdir(A+'img') if re.search(r'-\d+\.avif$',f) and not f.startswith(('hero_','tree'))},key=len,reverse=True)
+KEYS=sorted({f.rsplit('-',1)[0] for f in os.listdir(A+'img') if re.search(r'-\d+\.avif$',f) and not f.startswith(('hero_','tree'))},key=lambda k:(-len(k),k))
 ALT='|'.join(KEYS);O,C='<!--wx-->','<!--/wx-->'
 ver=lambda:hashlib.md5(b''.join(open(A+f,'rb').read() for f in('winter.css','winter.js','app.js'))).hexdigest()[:8]
 def patch_js():
