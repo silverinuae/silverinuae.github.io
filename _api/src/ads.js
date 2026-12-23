@@ -191,7 +191,7 @@ export function catalogRows(lang, base, stock) {
   const L = o => (o && (o[lang] || o.ar)) || "";
   const url = slug => `${base}${lang === "en" ? "en/" : ""}p/${slug}/`;
   const img = n => `${base}assets/feed/${n}.jpg`;
-  const avail = sku => { const st = stock[sku]; return st && st.track && st.on_hand - st.reserved <= 0 ? "out of stock" : "in stock"; };
+  const avail = sku => { const st = stock[sku]; return st && st.blocked ? "out of stock" : "in stock"; };
   const rows = [];
   for (const p of PRODUCTS) {
     if (p.stock === false) continue;

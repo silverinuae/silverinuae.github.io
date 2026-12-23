@@ -160,7 +160,7 @@ export function emailFor(n, env) {
   if (n.kind === "ticket") return { subject: `${KIND[p.kind] || "تذكرة"} جديدة ${n.ref}`,
     html: wrap(`📩 ${KIND[p.kind] || "تذكرة"} جديدة ${esc(n.ref)}`, `<b>${esc(p.name)}</b> — <a href="${wa(p.phone)}" dir="ltr">+${esc(p.phone)}</a>${p.order_no ? `<br>رقم الطلب: ${esc(p.order_no)}` : ""}<br><br>${esc(p.message).replace(/\n/g, "<br>")}`) };
   if (n.kind === "stock") return { subject: `تنبيه مخزون: ${n.ref} (المتاح ${p.available})`,
-    html: wrap("📦 تنبيه مخزون", `الصنف <b dir="ltr">${esc(p.sku)}</b> وصل ${p.available <= 0 ? "<b style='color:#b00'>صفر — نفد</b>" : `إلى <b>${p.available}</b>`} (حد التنبيه ${p.threshold}).`) };
+    html: wrap("📦 تنبيه مخزون", `الصنف <b dir="ltr">${esc(p.sku)}</b> وصل ${p.available <= 0 ? "<b style='color:#b00'>صفر — نفد</b>" : `إلى <b>${p.available}</b>`} (حد التنبيه ${p.threshold}).<br><br>المنتج <b>لسه يُباع على الموقع</b> وما يوقف تلقائياً. لو خلص فعلاً، بلّغ عشان يتوقف.`) };
   if (n.kind === "cart") {
     const msg = p.lang === "en" ? `Hi ${p.name || ""}, this is Silverin Perfumes. We noticed you didn't finish your order — can we help with anything?`
       : `مرحبا ${p.name || ""}، معك سيلفرين للعطور 🌿 لاحظنا إن طلبك ما اكتمل، تحب نساعدك في شي؟`;

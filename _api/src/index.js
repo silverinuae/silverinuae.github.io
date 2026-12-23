@@ -202,7 +202,7 @@ async function feedHandler(req, env, ctx, url) {
   const cache = typeof caches !== "undefined" ? caches.default : null, key = new Request(url.toString());
   if (cache) { const hit = await cache.match(key); if (hit) return hit; }
   let stock = {};
-  try { const r = await fetch(env.SUPABASE_URL + "/rest/v1/stock_items?select=sku,on_hand,reserved,track", { headers: { apikey: env.SUPABASE_SECRET_KEY } });
+  try { const r = await fetch(env.SUPABASE_URL + "/rest/v1/stock_items?select=sku,blocked", { headers: { apikey: env.SUPABASE_SECRET_KEY } });
     if (r.ok) (await r.json()).forEach(x => { stock[x.sku] = x; }); } catch (e) {}
   const base = env.SITE_BASE || (CONFIG.SITE + "/");
   const res = new Response(catalogCSV(platform, catalogRows(lang, base, stock)), { headers: { "Content-Type": "text/csv; charset=utf-8", "Cache-Control": "public, max-age=900", "X-Content-Type-Options": "nosniff" } });
