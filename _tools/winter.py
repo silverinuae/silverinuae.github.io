@@ -21,7 +21,7 @@ T={'ar':dict(k='موسم الهدايا',h='اختر هديتك من شجرة س
 # id, slug, image, ornament, left%, top%, (ar for, en for)
 G=[('b-full','offer-full-abaq-collection','full_col-600','navy',50.1,70.6,'لشخص يستاهل كل شي','For someone who deserves it all'),
  ('box-perf','abaq-perfume-box','pbox-600','gold',40.5,41.2,'لعاشق العطور','For the perfume lover'),
- ('oud-dahn','dahn-al-oud','dahn-600','ice',33.8,57,'لمجلس عامر بالضيوف','For a majlis full of guests'),
+ ('b-oudfr','offer-sheikh-french-oud','o_duo-600','ice',33.8,57,'لمجلس عامر بالضيوف','For a majlis full of guests'),
  ('diwan','diwan-al-khaleej-box','diwan-600','gold',60,49.6,'لمحبّ المسك ودهن العود','For the musk and oud oil lover'),
  ('choc','velvet-chocolate-bakhoor','choc-600','navy',65.6,62.6,'لمحبّ الروائح الحلوة والدافية','For the lover of sweet, warm scents'),
  ('spray','abaq-home-sprays','spray-600','ice',29,74.6,'لبيت ريحته ترحّب بضيوفه','For a home that greets its guests')]
@@ -41,7 +41,7 @@ def tree(lang):
     bs+=f'<button class="wx-b" type="button" data-wx="wx{i}" aria-pressed="{"true" if i==0 else "false"}" aria-label="{t["tap"]}{n}" style="left:{l}%;top:{tp}%;--w:-{i*.7:.1f}s"><i><img src="/assets/winter/img/b_{o}.webp" alt="" loading="lazy"></i></button>'
     ts+=f'<template id="wx{i}">{c}</template>'
   return f'<section class="wx-tree" aria-labelledby="wxH"><div class="wx-in"><div class="hd"><span class="kicker">{t["k"]}</span><h2 id="wxH">{t["h"]}</h2><p>{t["p"]}</p></div><div class="wx-stage"><picture><source type="image/avif" srcset="/assets/winter/img/tree-800.avif 800w, /assets/winter/img/tree-1300.avif 1300w" sizes="(min-width:900px) 600px, 100vw"><img src="/assets/winter/img/tree-800.webp" alt="{t["alt"]}" width="800" height="1066" loading="lazy" decoding="async"></picture><span class="wx-star"></span>{bs}</div><div class="wx-card" aria-live="polite">{first}</div></div>{ts}</section>'
-HERO=['h_duo','full_col','h_col','o_diwan','h_oud','choc','h_spray']
+HERO=['h_duo','full_col','h_col','choc','h_spray']
 def on(s,v):
   if O in s:return s
   lang='en' if '<html lang="en"' in s else 'ar'

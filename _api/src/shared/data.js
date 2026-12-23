@@ -64,18 +64,6 @@ export const CATS = [
    fam/int/use = بيانات مساعد الاختيار | char = الطابع العطري | notes = مكوّنات مؤكدة فقط
    rel = المنتجات المكمّلة | لإضافة فيديو لمنتج: ضع اسمه في VIDEOS وفي gallery */
 export const PRODUCTS = [
-  { id: "oud-dahn", slug: "dahn-al-oud", cat: "oud", img: "dahn", gallery: ["dahn", "dahn_2", "h_oud"],
-    price: 150, type: "burn", hot: true, fam: ["oud"], int: 3, use: ["me", "gift"], rel: ["oud-sheikh", "oud-fr", "diwan", "box-inc"],
-    name: { ar: "عود دهن العود المعتّق", en: "Aged Dahn Al Oud" },
-    tag: { ar: "الأكثر مبيعاً", en: "Best seller" },
-    ds: { ar: "ريحة عود خام أصيلة… وثبات يدوم أكثر من يوم.", en: "Authentic raw-oud character that lingers for more than a day." },
-    sp: { ar: "80 جرام • حوالي 7 تولة", en: "80 g • approx. 7 tola" },
-    char: { ar: "عودي أصيل • فخامة شرقية", en: "Authentic oud • Oriental richness" },
-    notes: { ar: ["دهن العود"], en: ["Dahn al oud"] },
-    story: { ar: "عود معطّر بطابع عودي أصيل، يملأ المجلس بفخامة شرقية من أول جمرة، وثباته يدوم أكثر من يوم. هو الأكثر مبيعاً عند سيلفرين، والخيار اللي يرجع له عشّاق العود.",
-             en: "Perfumed agarwood with an authentic oud character that fills the majlis with oriental richness from the first ember, lingering for more than a day. It is Silverin’s best seller — the one oud lovers come back to." },
-    hl: { ar: ["ثبات يدوم أكثر من يوم", "طابع عودي أصيل", "الأكثر مبيعاً عندنا"], en: ["Lingers for more than a day", "Authentic oud character", "Our best seller"] } },
-
   { id: "oud-sheikh", slug: "sheikh-abdullah-oud", cat: "oud", img: "sheikh", gallery: ["sheikh", "sheikh_2", "sheikh_3"],
     price: 150, type: "burn", fam: ["oud"], int: 2, use: ["me", "gift"], rel: ["oud-dahn", "oud-fr", "oud-arab", "box-inc"],
     name: { ar: "عود الشيخ عبدالله", en: "Sheikh Abdullah Oud" },
@@ -225,7 +213,18 @@ export const PRODUCTS = [
     safety: { ar: "جرّب المرش أولاً على جزء غير ظاهر من القماش قبل الاستخدام.", en: "Test on a hidden area of the fabric before use." },
     story: { ar: "ثلاث روائح لبيتك، لكل واحدة شخصيتها: Blossom الناعمة، Signature الأنيقة، وMidnight Oud الشرقية. للمفارش والستائر والمجالس… واختر أي 3 بـ 150 درهم.",
              en: "Three scents for your home, each with its own personality: soft Blossom, elegant Signature and oriental Midnight Oud. For linens, curtains and the majlis — pick any 3 for AED 150." },
-    hl: { ar: ["300 مل لكل مرش", "للجو والمفارش والستائر", "أي 3 مرشات بـ 150 درهم"], en: ["300 ml per bottle", "For rooms, linens & curtains", "Any 3 sprays for AED 150"] } }
+    hl: { ar: ["300 مل لكل مرش", "للجو والمفارش والستائر", "أي 3 مرشات بـ 150 درهم"], en: ["300 ml per bottle", "For rooms, linens & curtains", "Any 3 sprays for AED 150"] } },
+  { id: "oud-dahn", slug: "dahn-al-oud", cat: "oud", img: "dahn", gallery: ["dahn", "dahn_2", "h_oud"],
+    price: 150, stock: false, type: "burn", hot: true, fam: ["oud"], int: 3, use: ["me", "gift"], rel: ["oud-sheikh", "oud-fr", "diwan", "box-inc"],
+    name: { ar: "عود دهن العود المعتّق", en: "Aged Dahn Al Oud" },
+    tag: { ar: "الأكثر مبيعاً", en: "Best seller" },
+    ds: { ar: "ريحة عود خام أصيلة… وثبات يدوم أكثر من يوم.", en: "Authentic raw-oud character that lingers for more than a day." },
+    sp: { ar: "80 جرام • حوالي 7 تولة", en: "80 g • approx. 7 tola" },
+    char: { ar: "عودي أصيل • فخامة شرقية", en: "Authentic oud • Oriental richness" },
+    notes: { ar: ["دهن العود"], en: ["Dahn al oud"] },
+    story: { ar: "عود معطّر بطابع عودي أصيل، يملأ المجلس بفخامة شرقية من أول جمرة، وثباته يدوم أكثر من يوم. هو الأكثر مبيعاً عند سيلفرين، والخيار اللي يرجع له عشّاق العود.",
+             en: "Perfumed agarwood with an authentic oud character that fills the majlis with oriental richness from the first ember, lingering for more than a day. It is Silverin’s best seller — the one oud lovers come back to." },
+    hl: { ar: ["ثبات يدوم أكثر من يوم", "طابع عودي أصيل", "الأكثر مبيعاً عندنا"], en: ["Lingers for more than a day", "Authentic oud character", "Our best seller"] } }
 ];
 
 /* العروض الثنائية: تتحسب تلقائياً لو المنتجين في السلة */
@@ -238,10 +237,10 @@ export const BUNDLES = [
   { id: "b-boxes", slug: "offer-abaq-collection", items: ["box-perf", "box-inc"], price: 350, img: "h_col", gallery: ["h_col", "pbox", "bbox", "gift"], featured: true, gift: true,
     name: { ar: "كوليكشن عبق الخليج", en: "Abaq Al Khaleej Collection" },
     note: { ar: "العطور والبخور… هدية متكاملة", en: "Perfumes and bakhoor — a complete gift" } },
-  { id: "b-diwan", slug: "offer-diwan-dahn-al-oud", items: ["diwan", "oud-dahn"], price: 250, img: "o_diwan", gallery: ["o_diwan", "diwan_open", "diwan_bottles", "dahn_2", "diwan", "dahn"], featured: true, free: true, gift: true,
+  { id: "b-diwan", off: true, manual: true, slug: "offer-diwan-dahn-al-oud", items: ["diwan", "oud-dahn"], price: 250, img: "o_diwan", gallery: ["o_diwan", "diwan_open", "diwan_bottles", "dahn_2", "diwan", "dahn"], featured: true, free: true, gift: true,
     name: { ar: "ديوان الخليج + عود دهن العود", en: "Diwan Al Khaleej + Dahn Al Oud" },
     note: { ar: "المسك ودهن العود مع الأكثر مبيعاً… وتوصيل مجاني", en: "Musk & dahn al oud with our best seller — free delivery" } },
-  { id: "b-oud", slug: "offer-oud-duo", items: ["oud-dahn", "oud-sheikh"], price: 250, gallery: ["dahn", "sheikh", "sheikh_2", "dahn_2"],
+  { id: "b-oud", off: true, manual: true, slug: "offer-oud-duo", items: ["oud-dahn", "oud-sheikh"], price: 250, gallery: ["dahn", "sheikh", "sheikh_2", "dahn_2"],
     name: { ar: "عرض العود الفاخر", en: "Luxury Oud Duo" },
     note: { ar: "الأكثر مبيعاً مع عود الشيخ عبدالله", en: "Our best seller with Sheikh Abdullah Oud" } },
   { id: "b-frghz", slug: "offer-french-oud-ghazal", items: ["oud-fr", "ghazal"], price: 200, gallery: ["fr", "ghz", "fr_2", "ghz_2"],
