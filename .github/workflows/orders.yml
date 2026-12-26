@@ -90,7 +90,7 @@ jobs:
               [ "$n" -le 31 ] || { echo "::error::تسجيل الإعلانات لفترة أقصاها 31 يوم"; exit 1; }
               [[ "$AMOUNT" =~ ^[0-9]{1,6}(\.[0-9]{1,2})?$ ]] || { echo "::error::المبلغ غير صحيح"; exit 1; }
             fi
-          elif [ "$ACTION" != "list" ]; then
+          elif [ "$ACTION" != "list" ] && [ "$ACTION" != "settle_all" ] && [ "$ACTION" != "settle_all_dry" ]; then
             [[ "$ORDER_NO" =~ ^[A-Z0-9-]{4,40}$ ]] || { echo "::error::رقم الطلب غير صحيح"; exit 1; }
           fi
           if [ "$ACTION" = "set_status" ] && [ "$NEW_STATUS" = "-" ]; then echo "::error::اختر الحالة الجديدة"; exit 1; fi
