@@ -17,7 +17,7 @@ on:
       action:
         description: "list = آخر الطلبات • show = طلب واحد • set_status = تغيير الحالة • set_payment = تغيير حالة الدفع • acc_view = الحسابات • set_ads = تسجيل الإعلانات • set_ads_day = إعلانات يوم واحد • set_ads_default = الإعلانات الافتراضية لليوم الفاضي • set_note = ملاحظة الطلب (تظهر في البوليصة والفاتورة) • add_free_line = سطر هدية/عينة بسعر 0 بدون خصم مخزون (فاتورة يدوية)"
         type: choice
-        options: [list, show, set_status, set_payment, set_note, add_free_line, acc_view, set_ads, set_ads_day, set_ads_default]
+        options: [list, show, set_status, set_payment, set_note, add_free_line, acc_view, set_ads, set_ads_day, set_ads_default, settle_all_dry, settle_all]
         default: list
       order_no:
         description: "رقم الطلب (مثل SLV-261211-ABCD) — لـ show و set_status"
@@ -332,3 +332,57 @@ jobs:
           )
           echo "::notice::months=$m"
 
+
+      # تصفية كاملة (بطلب المالك 26 ديسمبر): كل طلب مو تجربة ومو ملغي أو مرتجع يصير «تم التسليم» ومدفوع بالكامل.
+      # settle_all_dry يعرض العدد ويلغي كل شي. ما يطبع أي بيانات عميل.
+      - name: تصفية كل الطلبات
+        if: inputs.action == 'settle_all' || inputs.action == 'settle_all_dry'
+        run: |
+          set -o pipefail
+          ledger() { psql -qtA <<'SQL'
+          select format('exp=%s fees=%s out_cash=%s rec=%s',
+            coalesce(sum(case when status = 'delivered' and payment_method = 'cod' then total end), 0),
+            coalesce(sum(case when status in ('shipped','delivered') or (status = 'returned' and coalesce((acc_cfg()->>'ret_courier')::boolean, false)) then acc_courier_at(inv_date) end), 0),
+            coalesce(sum(case when status = 'shipped' and payment_method = 'cod' then total end), 0),
+            (select coalesce(sum(amount), 0) from acc_remits)) from orders where not is_test;
+          SQL
+          }
+          echo "::notice::before $(ledger)"
+          if [ "$ACTION" = "settle_all" ]; then fin=commit; else fin=rollback; fi
+          if ! out=$(psql -v ON_ERROR_STOP=1 -qtA -v sid="$CLAUDE_STAFF_ID" -v fin="$fin" <<'SQL' 2>&1
+          begin;
+          insert into staff(id, name, email, role_id, active) values (:'sid', 'Claude (مساعد)', null, 'fulfillment', true)
+          on conflict (id) do nothing;
+          select set_config('request.jwt.claims', json_build_object('sub', :'sid', 'role', 'authenticated', 'aal', 'aal2')::text, true);
+          select set_config('request.jwt.claim.sub', :'sid', true);
+          do $do$
+          declare r record; st order_status; ns int := 0; ns_tot numeric := 0; np int := 0; np_tot numeric := 0; nw int := 0;
+          begin
+            for r in select id, kind, status, total from orders where not is_test and status not in ('delivered','cancelled','returned') order by created_at loop
+              if r.kind = 'web' then
+                st := r.status; nw := nw + 1;
+                while st <> 'delivered' loop
+                  st := (case st::text when 'new' then 'confirmed' when 'pending' then 'confirmed' when 'confirmed' then 'preparing'
+                                       when 'preparing' then 'ready' when 'ready' then 'shipped' when 'shipped' then 'delivered' end)::order_status;
+                  perform set_order_status(r.id, st, 'تصفية: كل الطلبات اتسلمت');
+                end loop;
+              else
+                perform set_invoice_status(r.id, 'delivered');
+              end if;
+              ns := ns + 1; ns_tot := ns_tot + r.total;
+            end loop;
+            for r in select id, total from orders where not is_test and status not in ('cancelled','returned') and payment_status <> 'paid' loop
+              perform set_payment_status(r.id, 'paid'); np := np + 1; np_tot := np_tot + r.total;
+            end loop;
+            raise notice 'SETTLE status_changed=% (web=%) status_total=% pay_changed=% pay_total=%', ns, nw, ns_tot, np, np_tot;
+          end $do$;
+          select 'left_open=' || count(*) filter (where status not in ('delivered','cancelled','returned')) || ' left_unpaid=' || count(*) filter (where status not in ('cancelled','returned') and payment_status <> 'paid')
+            from orders where not is_test;
+          :fin;
+          SQL
+          ); then
+            echo "$out" | grep -E 'ERROR|forbidden|bad_|not_found' | head -3 | sed -E 's/^/::error::/'
+            exit 1
+          fi
+          echo "$out" | grep -oE 'SETTLE.*|left_open=.*' | while IFS= read -r l; do echo "::notice::$l"; done
+          echo "::notice::after $(ledger) ($fin)"
