@@ -9,10 +9,10 @@ O = dict(
   name=dict(ar="بوكس عطور عبق الخليج + بوكس ديوان الخليج", en="Abaq Perfume Box + Diwan Al Khaleej Box"),
   note=dict(ar="محتار شو تهدي؟ اهدِ تسع روائح… 3 عطور و3 مسك و3 دهن عود، وتوصيل مجاني", en="Not sure what to gift? Give nine scents: 3 perfumes, 3 musks and 3 oud oils — free delivery"),
   tag=dict(ar="عرض نهاية العام • توصيل مجاني", en="Year-end offer • Free delivery"),
-  until=dict(ar="العرض لين 3 يناير", en="Offer ends 3 January"),
+  until=dict(ar="العرض مستمر", en="Ongoing offer"),
   use={"box-perf": dict(ar="عطور مركّزة… تثبت وتفوح", en="Concentrated perfumes"), "diwan": dict(ar="لكل وقت ريحته", en="A scent for every moment")},
-  hero=dict(ar=("محتار شو تهدي؟ اهدِ تسع روائح", "بوكس عطور عبق الخليج وبوكس ديوان الخليج… عطور ومسك ودهن عود في هدية وحدة، لين 3 يناير."),
-            en=("Not sure what to gift? Give nine scents", "The Abaq perfume box and the Diwan box: perfumes, musks and oud oils in one gift, until 3 January.")),
+  hero=dict(ar=("محتار شو تهدي؟ اهدِ تسع روائح", "بوكس عطور عبق الخليج وبوكس ديوان الخليج… عطور ومسك ودهن عود في هدية وحدة."),
+            en=("Not sure what to gift? Give nine scents", "The Abaq perfume box and the Diwan box: perfumes, musks and oud oils in one gift.")),
 )
 F, out = {}, {}
 def rd(p):
